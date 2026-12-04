@@ -127,7 +127,7 @@ function render() {
   $('when').innerHTML = `${esc(st)} · ${isNow ? 'right now' : 'at'} <b>${esc(tfmt(S.t))}</b>, <b>${esc(dfmt(S.t))}</b>`;
   const nf = nextFull(S.t), nn = nextNew(S.t), pf = prevPhase('pfull', S.t, 180, nf), pn = prevPhase('pnew', S.t, 0, nn), { rise, set } = cache.day;
   const upThen = x => body(x, A.Body.Moon).alt >= 0 ? 'moon up then' : 'moon down then';
-  const F = [['Phase', phaseName(il.phase), `${round(il.f * 100)}% illuminated`],
+  const F = [['Phase', phaseName(il.phase), `${round(il.f * 100)}% illuminated · why?`],
     ['Direction', `${compass(m.az)} · ${round(m.az)}°`, 'compass bearing'],
     ['Height', `${m.alt.toFixed(1)}°`, m.alt < 0 ? 'below horizon' : 'above horizon'],
     ['Distance', `${round(m.dist).toLocaleString()} km`, m.dist < 370000 ? 'close — looks bigger' : m.dist > 400000 ? 'far — looks smaller' : 'about average'],
@@ -160,7 +160,7 @@ $('fullBtn').onclick = () => { stop(); const t = nextFull(S.t + 6e4); if (t) set
 let raf = null; const stop = () => { playing = false; $('playBtn').textContent = '▶ Play'; if (raf) cancelAnimationFrame(raf) };
 $('playBtn').onclick = () => { if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4); raf = requestAnimationFrame(step) }; step() };
 
-const jump = e => { const el = e.target.closest('[data-t]'); if (!el) return; stop(); setT(+el.dataset.t); scrollTo({ top: 0, behavior: 'smooth' }) };
+const jump = e => { if (e.target.closest('.fact') === $('facts').firstElementChild) return openBasics(); const el = e.target.closest('[data-t]'); if (!el) return; stop(); setT(+el.dataset.t); scrollTo({ top: 0, behavior: 'smooth' }) };
 $('facts').addEventListener('click', jump);
 $('facts').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(e) } });
 
@@ -231,6 +231,53 @@ const closeSheet = () => $('sheet').classList.remove('open');
 $('shClose').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet() });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); $('finder').classList.remove('open') } });
+
+
+// ---------- moon basics ----------
+function openSheet(title, sub, body) {
+  $('shTitle').textContent = title; $('shSub').textContent = sub; $('shBody').innerHTML = body;
+  $('sheet').classList.add('open'); $('sheet').firstElementChild.scrollTop = 0; $('shClose').focus({ preventScroll: true });
+}
+const fracOf = p => (1 - cos(2 * Math.PI * p)) / 2;
+function looksSVG(p, r) { return `<circle r="${r}" fill="#1c2333"/><g transform="rotate(${p < .5 ? 0 : 180})"><path d="${moonPath(r, fracOf(p))}" fill="#f1ede0"/></g><circle r="${r}" fill="none" stroke="#f1ede0" stroke-opacity=".3"/>` }
+const visHint = p => { const rise = (6 + p * 24) % 24, f = h => { const H = round(h) % 24; return H === 0 ? 'midnight' : H === 12 ? 'noon' : H < 12 ? H + ' AM' : (H - 12) + ' PM' }; return `rises around ${f(rise)}, sets around ${f(rise + 12)}` };
+function orbitSVG(p) {
+  const W = 400, H = 260, cx = 230, cy = 130, r = 92, a = (180 + 360 * p) * R, mx = cx + r * cos(a), my = cy - r * sin(a);
+  let o = `<defs><linearGradient id="ray" x1="0" x2="1"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></linearGradient></defs>`;
+  o += `<circle cx="-40" cy="${cy}" r="80" fill="#ffb347"/><text x="10" y="${cy + 4}" font-size="13" font-weight="700" fill="#3a1d00">Sun</text>`;
+  [-90, -45, 0, 45, 90].forEach(dy => { o += `<rect x="44" y="${cy + dy - 1}" width="80" height="2" fill="url(#ray)"/>` });
+  o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#3a4a6b" stroke-dasharray="3 5"/>`;
+  o += `<circle cx="${cx}" cy="${cy}" r="20" fill="#2a6fd6"/><path d="M${cx} ${cy - 20}A20 20 0 0 1 ${cx} ${cy + 20}Z" fill="#0a1a3a" opacity=".7"/><text x="${cx}" y="${cy + 38}" text-anchor="middle" font-size="12" fill="#c9d3e6">Earth (you)</text>`;
+  o += `<line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#9cc8ff" stroke-opacity=".5" stroke-dasharray="2 3"/>`;
+  o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="13" fill="#1c2333"/><path d="M0 -13A13 13 0 0 0 0 13Z" fill="#f1ede0"/><circle r="13" fill="none" stroke="#f1ede0" stroke-opacity=".4"/></g>`;
+  o += `<text x="${W - 6}" y="16" text-anchor="end" font-size="11" fill="#93a0b8">view from above the North Pole</text>`;
+  return `<svg class="orbit" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram of the moon's position around Earth">${o}</svg>`;
+}
+const PHASES = [[0, 'New moon', 'between Earth and the Sun, lit side faces away. Up all day, lost in the glare.'], [.125, 'Waxing crescent', 'a thin sliver in the west right after sunset.'], [.25, 'First quarter', 'half lit, high in the south at sunset. “Quarter” means a quarter of the way around its orbit.'], [.375, 'Waxing gibbous', 'mostly lit, up in the afternoon and most of the evening.'], [.5, 'Full moon', 'Earth sits between the Sun and the moon. Rises at sunset, up all night, sets at sunrise.'], [.625, 'Waning gibbous', 'rises in mid-evening and lingers into the morning.'], [.75, 'Last quarter', 'the other half is lit. Rises around midnight and is easy to spot in the morning sky.'], [.875, 'Waning crescent', 'a thin sliver in the east just before dawn.']];
+function openBasics() {
+  const p0 = cur ? cur.il.phase : 0;
+  const body = `<p>The moon makes no light of its own. The Sun always lights exactly half of it, the half facing the Sun. As the moon circles Earth every <b>29.5 days</b>, we see different amounts of that lit half. That’s all a phase is.</p>
+  <div id="bx">${orbitSVG(p0)}</div>
+  <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;margin:6px 0">
+    <svg viewBox="-36 -36 72 72" id="bLook" aria-label="How it looks from Earth">${looksSVG(p0, 32)}</svg>
+    <div class="lab" style="text-align:left" id="bLab"></div></div>
+  <input type="range" id="bSlide" min="0" max="1000" value="${round(p0 * 1000)}" aria-label="Move the moon through its cycle">
+  <p class="note" style="margin-top:0">Drag to move the moon around Earth. It starts at tonight’s moon.</p>
+  <h3>The 8 phases</h3>
+  ${PHASES.map(([p, n, d]) => `<div class="ph"><svg viewBox="-22 -22 44 44">${looksSVG(p, 19)}</svg><div><b>${n}</b><span>${d}</span></div></div>`).join('')}
+  <h3>Words that help</h3>
+  <p><b>Waxing</b> means growing (new → full). <b>Waning</b> means shrinking (full → new). <b>Gibbous</b> means more than half lit. In the Northern Hemisphere a waxing moon is lit on the right, and a waning moon on the left. It’s flipped in the Southern Hemisphere.</p>
+  <h3>Myth check</h3>
+  <p><b>“The dark side of the moon”</b> isn’t dark. It’s the far side, which we never see because the moon keeps the same face toward us. It gets just as much sunlight.</p>
+  <p><b>The moon looks huge near the horizon</b> because of an illusion in your brain. Measure it with your thumb at arm’s length and it’s the same size as when it’s high up.</p>
+  <p><b>Earth’s shadow doesn’t cause the phases.</b> That only happens during a lunar eclipse. The moon’s orbit is tilted about 5°, so most full moons pass just above or below the shadow.</p>`;
+  openSheet('Moon basics', 'Why the moon changes shape', body);
+  const upd = () => { const p = $('bSlide').value / 1000, day = p * 29.53, near = PHASES.reduce((a, b) => abs(((b[0] - p + 1.5) % 1) - .5) < abs(((a[0] - p + 1.5) % 1) - .5) ? b : a);
+    $('bx').innerHTML = orbitSVG(p); $('bLook').innerHTML = looksSVG(p, 32);
+    $('bLab').innerHTML = `${esc(phaseName(p))}<small>Day ${day.toFixed(1)} of 29.5 · ${round(fracOf(p) * 100)}% lit · ${visHint(p)}</small>`; };
+  $('bSlide').addEventListener('input', upd); upd();
+}
+$('learnBtn').onclick = openBasics;
 
 // ---------- location ----------
 $('preset').innerHTML = '<option value="">Or choose a city…</option>' + PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');

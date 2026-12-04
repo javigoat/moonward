@@ -28,7 +28,7 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .primary{background:var(--moon);color:#0b1222;border-color:var(--moon)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:0}
 .brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
-.place{font-size:14px;color:var(--mute);background:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place{font-size:14px;color:var(--mute);background:none;max-width:46vw;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}
 #bigMoon{width:clamp(110px,24vw,170px);height:clamp(110px,24vw,170px)}
 .status{font-size:clamp(24px,4.4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
@@ -75,6 +75,10 @@ input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var
 .sheet p{margin:0 0 12px}
 .sheet .this{background:#13203a;border-radius:14px;padding:12px 14px;margin:4px 0 14px}
 .sheet .this b{color:var(--moon)}
+.orbit{width:100%;max-width:420px;display:block;margin:0 auto}
+.lab{text-align:center;font-weight:700;margin:4px 0 2px}.lab small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.ph{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;margin:0 0 10px}.ph svg{width:40px;height:40px}.ph b{display:block}.ph span{color:var(--mute);font-size:14px}
+.sheet h3{font-size:18px;margin:18px 0 8px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--moon);color:#0b1222;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 @media(max-width:600px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.acts{justify-content:center}}
@@ -84,7 +88,8 @@ input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var
 <body>
 <header class="band top">
   <div class="brand">Moonward</div>
-  <button class="place" id="placeBtn" aria-label="Change location">📍 <span id="placeName">Locating…</span></button>
+  <div style="display:flex;gap:8px;min-width:0"><button class="place" id="learnBtn" aria-label="Moon basics">Learn</button>
+  <button class="place" id="placeBtn" aria-label="Change location">📍 <span id="placeName">Locating…</span></button></div>
 </header>
 
 <section class="band" style="padding-bottom:0"><div class="banner" id="installBanner"><p id="installText"></p><button id="installBtn" class="primary">Install</button><button id="installX" aria-label="Dismiss">✕</button></div></section>
