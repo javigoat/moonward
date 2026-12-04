@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moonward — where's the moon from here?</title>
+<meta name="description" content="See the moon's phase and exactly where it is in your sky — direction, height, rise and set — and scrub through time.">
+<meta name="theme-color" content="#070d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moonward">
+<meta property="og:title" content="Moonward">
+<meta property="og:description" content="Where's the moon from where you stand — right now, or any time.">
+<meta property="og:image" content="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070d18;--panel:#0e1726;--line:#22304a;--ink:#e9e6dc;--mute:#93a0b8;--moon:#f1ede0;--sun:#ff7a59;--acc:#9cc8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px);max-width:1100px;margin:0 auto}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--moon);color:#0b1222;border-color:var(--moon)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:0}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.place{font-size:14px;color:var(--mute);background:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}
+#bigMoon{width:clamp(110px,24vw,170px);height:clamp(110px,24vw,170px)}
+.status{font-size:clamp(24px,4.4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+.when{color:var(--mute);margin:0 0 12px;font-size:15px}.when b{color:var(--ink);font-weight:600;white-space:nowrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.skyWrap{border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+#skyFig{height:clamp(240px,42vw,380px)}
+.scrub{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
+#chartFig{height:150px;touch-action:none;cursor:ew-resize}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--moon);min-height:36px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ctrls input[type=date]{flex:1 1 150px}.ctrls .grow{flex:1 1 auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.fact span{display:block;font-size:13px;color:var(--mute)}
+.fact b{display:block;font-size:19px;line-height:1.25;font-weight:800;text-wrap:balance}
+.fact small{color:var(--mute);font-size:13px}
+.fact.jump{cursor:pointer}.fact.jump:hover,.fact.jump:focus-visible{border-color:var(--moon);outline:none}.fact em{font-style:normal;float:right;color:var(--moon)}
+.loc{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;display:none}.loc.open{display:block}
+.loc h2{font-size:18px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 140px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.banner{display:none;align-items:center;gap:10px;background:#13203a;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.banner.show{display:flex}.banner p{margin:0;flex:1}.banner button{min-height:36px;padding:0 12px}
+.finder{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#12203a,#05080f 70%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10;padding:24px;text-align:center}
+.finder.open{display:flex}
+#arrow{width:min(62vw,300px);height:min(62vw,300px);transition:transform .15s linear}
+.finder h2{margin:0;font-size:clamp(26px,7vw,38px);line-height:1.1}
+.finder p{margin:0;color:var(--mute);max-width:32ch}
+.events{display:grid;gap:10px}.events:empty{display:none}
+.ev{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ev>span{font-size:14px;color:var(--mute);margin-right:4px;flex:1 0 100%}
+@media(min-width:600px){.ev>span{flex:0 0 auto}}
+.chip{min-height:38px;border-radius:999px;padding:0 14px;font-size:14px;background:#13203a;border-color:#2c3d60}
+.chip.hot{background:var(--moon);color:#0b1222;border-color:var(--moon)}
+.chip.red{background:#7a1f1f;border-color:#b33a3a;color:#ffe9e3}
+.sheet{position:fixed;inset:0;background:rgba(3,6,12,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.sheet>div{background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:24px}}
+.sheet h2{margin:0 0 4px;font-size:26px;line-height:1.15}
+.sheet .sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.sheet p{margin:0 0 12px}
+.sheet .this{background:#13203a;border-radius:14px;padding:12px 14px;margin:4px 0 14px}
+.sheet .this b{color:var(--moon)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--moon);color:#0b1222;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(max-width:600px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.acts{justify-content:center}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="brand">Moonward</div>
+  <button class="place" id="placeBtn" aria-label="Change location">📍 <span id="placeName">Locating…</span></button>
+</header>
+
+<section class="band" style="padding-bottom:0"><div class="banner" id="installBanner"><p id="installText"></p><button id="installBtn" class="primary">Install</button><button id="installX" aria-label="Dismiss">✕</button></div></section>
+
+<section class="band hero">
+  <svg id="bigMoon" viewBox="-100 -100 200 200" aria-label="Moon as it appears from your location"></svg>
+  <div>
+    <h1 class="status" id="status">Finding the moon…</h1>
+    <p class="when" id="when"></p>
+    <div class="acts"><button class="primary" id="findBtn">🧭 Find it in the sky</button><button id="shareBtn">Share this moon</button></div>
+  </div>
+</section>
+
+<section class="band events" id="events" style="padding-top:0"></section>
+
+<section class="band" style="padding-top:0">
+  <div class="skyWrap fig" id="skyFig"><svg id="sky" role="img" aria-label="Sky panorama from north through east, south, west"></svg></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="scrub">
+    <div class="legend"><span><i style="background:var(--moon)"></i>Moon height</span><span><i style="background:var(--sun)"></i>Sun height</span><span>Drag to scrub</span></div>
+    <div class="fig" id="chartFig"><svg id="chart" aria-hidden="true"></svg></div>
+    <input type="range" id="slider" min="0" max="1439" step="1" aria-label="Time of day">
+    <div class="ctrls">
+      <button id="prevDay" aria-label="Previous day">◀</button>
+      <input type="date" id="dateIn" aria-label="Date">
+      <button id="nextDay" aria-label="Next day">▶</button>
+      <button id="nowBtn">Now</button>
+      <button id="playBtn">▶ Play</button>
+      <button id="fullBtn" class="grow">Next full moon</button>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0"><div class="facts" id="facts"></div></section>
+
+<section class="band" style="padding-top:0">
+  <div class="loc" id="loc">
+    <h2>Where are you watching from?</h2>
+    <div class="row"><button class="primary" id="gpsBtn">📍 Use my location</button><select id="preset" aria-label="City"></select></div>
+    <div class="row" style="margin-top:8px">
+      <input id="latIn" inputmode="decimal" placeholder="Latitude" aria-label="Latitude">
+      <input id="lngIn" inputmode="decimal" placeholder="Longitude" aria-label="Longitude">
+      <button id="applyLoc">Use these</button>
+    </div>
+    <p class="note" id="locNote">Your location stays on your phone. Times show in your device's time zone.</p>
+  </div>
+  <p class="note">Positions from the Astronomy Engine library (arc-minute accuracy). Works offline once installed.</p>
+</section>
+
+<div class="finder" id="finder" role="dialog" aria-modal="true" aria-label="Find the moon">
+  <svg id="arrow" viewBox="-100 -100 200 200" aria-hidden="true">
+    <circle r="92" fill="none" stroke="#22304a" stroke-width="3"/>
+    <path d="M0 -88 L22 -40 L8 -44 L8 40 L-8 40 L-8 -44 L-22 -40Z" fill="#f1ede0"/>
+  </svg>
+  <h2 id="fTitle">Hold your phone up</h2>
+  <p id="fSub">Point the top of your phone where you're facing.</p>
+  <div class="acts"><button id="fStart" class="primary">Enable compass</button><button id="fClose">Close</button></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div>
+  <h2 id="shTitle"></h2><p class="sub" id="shSub"></p><div id="shBody"></div>
+  <button class="primary" id="shClose" style="width:100%">Got it</button>
+</div></div>
+
+<script src="astronomy.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
