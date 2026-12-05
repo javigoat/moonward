@@ -28,7 +28,9 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .primary{background:var(--moon);color:#0b1222;border-color:var(--moon)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:0}
 .brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
-.place{font-size:14px;color:var(--mute);background:none;max-width:46vw;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navlink{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;min-height:44px;font-weight:600}
+@media(max-width:430px){#placeName{display:none}.brand{font-size:18px}}
+.place{font-size:14px;color:var(--mute);background:none;max-width:34vw;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}
 #bigMoon{width:clamp(110px,24vw,170px);height:clamp(110px,24vw,170px)}
 .status{font-size:clamp(24px,4.4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
@@ -94,6 +96,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 <header class="band top">
   <div class="brand">Moonward</div>
   <div style="display:flex;gap:8px;min-width:0"><button class="place" id="learnBtn" aria-label="Moon basics">Learn</button>
+  <a class="place navlink" href="blog/" id="blogBtn">Blog</a>
   <button class="place" id="placeBtn" aria-label="Change location">📍 <span id="placeName">Locating…</span></button></div>
 </header>
 

@@ -1,0 +1,6 @@
+{
+  "name": "moonward",
+  "private": true,
+  "scripts": { "blog": "node tools/build-blog.mjs" },
+  "devDependencies": { "astronomy-engine": "2.1.19" }
+}
