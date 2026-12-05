@@ -53,6 +53,7 @@ const compass = az => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'S
 const dirWord = az => ({ N: 'north', NNE: 'north-northeast', NE: 'northeast', ENE: 'east-northeast', E: 'east', ESE: 'east-southeast', SE: 'southeast', SSE: 'south-southeast', S: 'south', SSW: 'south-southwest', SW: 'southwest', WSW: 'west-southwest', W: 'west', WNW: 'west-northwest', NW: 'northwest', NNW: 'north-northwest' })[compass(az)];
 const tfmt = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const dfmt = t => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+const dOrd = t => { const d = new Date(t), n = d.getDate(), sfx = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; return `${d.toLocaleDateString([], { weekday: 'short' })}, ${d.toLocaleDateString([], { month: 'short' })} ${n}${sfx}` };
 const midnight = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() };
 const heightWord = a => a < 15 ? 'low, near the horizon' : a < 45 ? 'about halfway up' : a < 75 ? 'high up' : 'nearly overhead';
 
@@ -299,11 +300,13 @@ function renderEvents(pf, nf, nn) {
   const near = nf || pf;
   const ft = fullTags(near), nt = nn ? newTags(nn) : [];
   evList = [ft, nt];
-  let html = `<div class="ev" data-g="0"><span>${abs(near - S.t) < 6e4 ? 'Full moon' : near > S.t ? 'Next full moon' : 'Last full moon'} · ${esc(dfmt(near))}</span>${chips(ft)}</div>`;
-  if (nt.length) html += `<div class="ev" data-g="1"><span>Next new moon · ${esc(dfmt(nn))}</span>${chips(nt)}</div>`;
+  const at = abs(near - S.t) < 6e4;
+  let html = `<div class="ev" data-g="0"><span>${at ? 'Full moon' : near > S.t ? 'Next full moon' : 'Last full moon'} · ${esc(dOrd(near))}${at ? '' : ` <button class="jumpBtn" data-jump="${+near}">Jump to it →</button>`}</span>${chips(ft)}</div>`;
+  if (nt.length) html += `<div class="ev" data-g="1"><span>Next new moon · ${esc(dOrd(nn))} <button class="jumpBtn" data-jump="${+nn}">Jump to it →</button></span>${chips(nt)}</div>`;
   if ($('events').dataset.k !== html) { $('events').innerHTML = html; $('events').dataset.k = html }
 }
 $('events').addEventListener('click', e => {
+  const j = e.target.closest('.jumpBtn'); if (j) { track('jump-event'); stop(); setT(+j.dataset.jump); return }
   const b = e.target.closest('.chip'); if (!b) return; track('badge');
   const t = evList[+b.closest('.ev').dataset.g][+b.dataset.i], [title, sub, body] = INFO[t.k](t);
   $('shTitle').textContent = title; $('shSub').textContent = sub; $('shBody').innerHTML = body;
