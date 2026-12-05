@@ -90,10 +90,15 @@ function drawSky(m, s, il) {
   o += `<path d="${seg}" fill="none" stroke="#f1ede0" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 5"/>`;
   const dirs = W < 520 ? [['E', 90], ['S', 180], ['W', 270]] : [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
   dirs.forEach(([l, a]) => { o += `<text x="${X(a)}" y="${hy + 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d3e6">${l}</text>` });
-  { const mh = W < 520 ? 28 : 36, cx = W / 2, sh = hy - mh * .7;   // little observer, arms up
-    o += `<g stroke="#e9e6dc" stroke-width="${W < 520 ? 2.5 : 3}" stroke-linecap="round" fill="none">
-    <circle cx="${cx}" cy="${hy - mh * 1.1}" r="${mh * .13}" fill="#e9e6dc"/>
-    <path d="M${cx} ${hy - mh * .94}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .25} ${hy - mh * 1.04}M${cx} ${sh}L${cx + mh * .25} ${hy - mh * 1.04}"/></g>`; }
+  { const mh = W < 520 ? 28 : 36, cx = W / 2, sh = hy - mh * .7, sw = W < 520 ? 2.5 : 3;   // little observer, arms up
+    const fig = `M${cx} ${hy - mh * .94}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .25} ${hy - mh * 1.04}M${cx} ${sh}L${cx + mh * .25} ${hy - mh * 1.04}`;
+    const hx = cx, hyy = hy - mh * 1.1, hr = mh * .13;
+    o += `<ellipse cx="${cx}" cy="${hy}" rx="${mh * .3}" ry="${mh * .06}" fill="#000" opacity=".35"/>
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="${fig}" stroke="#0b1222" stroke-width="${sw + 3}" stroke-opacity=".85"/><circle cx="${hx}" cy="${hyy}" r="${hr + 1.5}" fill="#0b1222" fill-opacity=".85"/>
+      <path d="${fig}" stroke="#f4f1e8" stroke-width="${sw}"/><circle cx="${hx}" cy="${hyy}" r="${hr}" fill="#f4f1e8"/>
+      <circle cx="${hx - hr * .3}" cy="${hyy - hr * .3}" r="${hr * .35}" fill="#fff"/>
+    </g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})">${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
   const lbl = m.alt < 0 ? 'below horizon' : `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
