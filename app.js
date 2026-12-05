@@ -74,19 +74,23 @@ const STARS = Array.from({ length: 70 }, (_, i) => [(i * 97.3 % 100) / 100, (i *
 
 // scrubber window: 5 PM → 5 PM next day, so the night sits in the middle
 const SPAN = DAY;
-let anchor = null, path = [], pathC = null;
+let anchor = null, path = [];
 const winStart = () => anchor;
 const fivePM = t => { const d = new Date(t); d.setHours(17, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime() };
 function daySamples() {
   const t0 = winStart(); samples = [];
   for (let i = 0; i <= SPAN / 6e5; i++) { const t = t0 + i * 6e5; samples.push({ t, m: body(t, A.Body.Moon), s: body(t, A.Body.Sun) }) }
 }
-// sky path: one lunar day (~24h50m) centred on the current time, so the loop closes on itself
+// sky path: one lunar day (~24h50m) that starts and ends at the moon's lowest point (under the horizon),
+// so the tiny day-to-day drift of its track lands out of sight instead of showing as a gap up in the sky
+let pathWin = null;
 function skyPath() {
-  if (pathC !== null && abs(S.t - pathC) < 20 * 6e4) return path;
-  const L = 24.84 * 36e5, n = 150; pathC = S.t; path = [];
-  for (let i = 0; i <= n; i++) path.push(body(S.t - L / 2 + i * L / n, A.Body.Moon));
-  return path;
+  const L = 24.84 * 36e5, step = L / 150;
+  if (pathWin && S.t >= pathWin[0] && S.t <= pathWin[1]) return path;
+  const pts = []; for (let t = S.t - L; t <= S.t + L + 1; t += step) pts.push({ t, b: body(t, A.Body.Moon) });
+  let lo = 0; for (let k = 1; k < pts.length / 2; k++) if (pts[k].b.alt < pts[lo].b.alt) lo = k;
+  path = pts.slice(lo, lo + 151).map(p => p.b); path.push(path[0]);
+  pathWin = [pts[lo].t, pts[lo].t + L]; return path;
 }
 
 function drawSky(m, s, il) {
@@ -319,7 +323,7 @@ $('learnBtn').onclick = () => { track('learn'); openBasics() };
 // ---------- location ----------
 $('preset').innerHTML = '<option value="">Or choose a city…</option>' + PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
 $('placeBtn').onclick = () => $('loc').classList.toggle('open');
-function setLoc(name, lat, lng) { Object.assign(S, { name, lat, lng }); observer = null; cache = {}; lastDay = null; anchor = null; pathC = null; store.set('moonward.loc', { name, lat, lng }); render() }
+function setLoc(name, lat, lng) { Object.assign(S, { name, lat, lng }); observer = null; cache = {}; lastDay = null; anchor = null; pathWin = null; store.set('moonward.loc', { name, lat, lng }); render() }
 function locate(fromButton) {
   if (!navigator.geolocation) { $('locNote').textContent = 'Location isn’t available in this browser — pick a city instead.'; return }
   if (fromButton) $('gpsBtn').textContent = 'Locating…';
