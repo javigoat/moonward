@@ -33,11 +33,11 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .place{font-size:14px;color:var(--mute);background:none;max-width:34vw;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}
 #bigMoon{width:clamp(110px,24vw,170px);height:clamp(110px,24vw,170px)}
-.status{font-size:clamp(24px,4.4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+.status{font-size:clamp(24px,4.4vw,40px);line-height:1.1;font-weight:800;margin:0 0 6px;text-wrap:balance}
 .lit{color:#fff6d8;text-shadow:0 0 18px rgba(255,236,170,.75),0 0 4px rgba(255,236,170,.6);letter-spacing:.02em}
-.when{color:var(--mute);margin:0 0 12px;font-size:15px;min-height:4.5em}
+.when{color:var(--mute);margin:0;font-size:15px}
 .wt{display:block;margin-top:2px}
-.status{min-height:2.2em}@media(min-width:601px){.when{min-height:3em}.status{min-height:1.1em}}.when b{color:var(--ink);font-weight:600;white-space:nowrap}
+.htxt{min-height:104px;margin-bottom:14px}@media(min-width:601px){.htxt{min-height:96px}}.when b{color:var(--ink);font-weight:600;white-space:nowrap}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .skyWrap{border-radius:20px;overflow:hidden;border:1px solid var(--line)}
 #skyFig{height:clamp(240px,42vw,380px)}
@@ -108,8 +108,8 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 <section class="band hero">
   <svg id="bigMoon" viewBox="-100 -100 200 200" aria-label="Moon as it appears from your location"></svg>
   <div>
-    <h1 class="status" id="status">Finding the moon…</h1>
-    <p class="when" id="when"></p>
+    <div class="htxt"><h1 class="status" id="status">Finding the moon…</h1>
+    <p class="when" id="when"></p></div>
     <div class="acts"><button class="primary" id="findBtn">🧭 Find it in the sky</button><button id="shareBtn">Share this moon</button></div>
   </div>
 </section>
