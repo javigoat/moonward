@@ -92,8 +92,8 @@ function drawSky(m, s, il) {
   dirs.forEach(([l, a]) => { o += `<text x="${X(a)}" y="${hy + 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d3e6">${l}</text>` });
   { const mh = W < 520 ? 28 : 36, cx = W / 2, sh = hy - mh * .7;   // little observer, arms up
     o += `<g stroke="#e9e6dc" stroke-width="${W < 520 ? 2.5 : 3}" stroke-linecap="round" fill="none">
-    <circle cx="${cx}" cy="${hy - mh * .95}" r="${mh * .13}" fill="#e9e6dc"/>
-    <path d="M${cx} ${hy - mh * .8}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .32} ${hy - mh * 1.12}M${cx} ${sh}L${cx + mh * .32} ${hy - mh * 1.12}"/></g>`; }
+    <circle cx="${cx}" cy="${hy - mh * 1.1}" r="${mh * .13}" fill="#e9e6dc"/>
+    <path d="M${cx} ${hy - mh * .94}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .34} ${hy - mh * 1.2}M${cx} ${sh}L${cx + mh * .34} ${hy - mh * 1.2}"/></g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})">${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
   const lbl = m.alt < 0 ? 'below horizon' : `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
