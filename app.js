@@ -82,7 +82,7 @@ function drawSky(m, s, il) {
   let o = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
   <radialGradient id="glow"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient></defs>
   <rect width="${W}" height="${hy}" fill="url(#sk)"/>`;
-  if (night > 0) o += STARS.map(([x, y, b]) => `<circle cx="${(x * W).toFixed(1)}" cy="${(y * hy * .9).toFixed(1)}" r="${(0.6 + b).toFixed(1)}" fill="#fff" opacity="${(night * (.35 + b * .5)).toFixed(2)}"/>`).join('');
+  if (night > 0) o += STARS.filter(([x, y]) => !(abs(x * W - W / 2) < 34 && y * hy * .9 > hy - 70)).map(([x, y, b]) => `<circle cx="${(x * W).toFixed(1)}" cy="${(y * hy * .9).toFixed(1)}" r="${(0.6 + b).toFixed(1)}" fill="#fff" opacity="${(night * (.35 + b * .5)).toFixed(2)}"/>`).join('');
   [15, 30, 60].forEach(a => { o += `<line x1="0" x2="${W}" y1="${Y(a)}" y2="${Y(a)}" stroke="#fff" stroke-opacity=".08" stroke-dasharray="2 6"/><text x="6" y="${Y(a) - 4}" font-size="11" fill="#fff" fill-opacity=".45">${a}°</text>` });
   let seg = '', prev = null; samples.forEach(p => { const x = X(p.m.az), y = Y(p.m.alt); seg += (prev === null || abs(x - prev) > W / 2 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1); prev = x });
   if (s.alt > -1) { const sx = X(s.az), sy = Y(max(s.alt, -1)); o += `<circle cx="${sx}" cy="${sy}" r="${W < 520 ? 34 : 48}" fill="url(#glow)"/><circle cx="${sx}" cy="${sy}" r="${W < 520 ? 9 : 12}" fill="#ffd9a0"/>` }
@@ -93,7 +93,7 @@ function drawSky(m, s, il) {
   { const mh = W < 520 ? 28 : 36, cx = W / 2, sh = hy - mh * .7;   // little observer, arms up
     o += `<g stroke="#e9e6dc" stroke-width="${W < 520 ? 2.5 : 3}" stroke-linecap="round" fill="none">
     <circle cx="${cx}" cy="${hy - mh * 1.1}" r="${mh * .13}" fill="#e9e6dc"/>
-    <path d="M${cx} ${hy - mh * .94}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .34} ${hy - mh * 1.2}M${cx} ${sh}L${cx + mh * .34} ${hy - mh * 1.2}"/></g>`; }
+    <path d="M${cx} ${hy - mh * .94}V${hy - mh * .38}M${cx} ${hy - mh * .38}L${cx - mh * .17} ${hy - 1}M${cx} ${hy - mh * .38}L${cx + mh * .17} ${hy - 1}M${cx} ${sh}L${cx - mh * .25} ${hy - mh * 1.04}M${cx} ${sh}L${cx + mh * .25} ${hy - mh * 1.04}"/></g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})">${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
   const lbl = m.alt < 0 ? 'below horizon' : `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
@@ -150,9 +150,11 @@ const setT = t => { S.t = t; render() };
 // ---------- time controls ----------
 $('slider').addEventListener('input', e => setT(midnight(S.t) + e.target.value * 6e4));
 const chartFig = $('chartFig');
-const fromPtr = e => { const r = chartFig.getBoundingClientRect(), k = max(0, min(1, (e.clientX - r.left) / r.width)); setT(midnight(S.t) + min(1439, round(k * 1440)) * 6e4) };
-chartFig.addEventListener('pointerdown', e => { chartFig.setPointerCapture(e.pointerId); fromPtr(e) });
-chartFig.addEventListener('pointermove', e => { if (e.buttons) fromPtr(e) });
+const sl = $('slider'), THUMB = 30;
+const offThumb = x => { const r = sl.getBoundingClientRect(), tx = r.left + THUMB / 2 + (sl.value / sl.max) * (r.width - THUMB); return abs(x - tx) > THUMB };
+sl.addEventListener('touchstart', e => { if (offThumb(e.touches[0].clientX)) e.preventDefault() }, { passive: false });
+sl.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && offThumb(e.clientX)) e.preventDefault() });
+sl.addEventListener('mousedown', e => { if (offThumb(e.clientX)) e.preventDefault() });
 $('prevDay').onclick = () => setT(S.t - DAY); $('nextDay').onclick = () => setT(S.t + DAY);
 $('nowBtn').onclick = () => { stop(); setT(Date.now()) };
 $('dateIn').addEventListener('change', e => { const [y, mo, da] = e.target.value.split('-').map(Number); if (!y) return; const d = new Date(S.t); d.setFullYear(y, mo - 1, da); setT(d.getTime()) });

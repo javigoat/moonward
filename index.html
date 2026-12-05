@@ -38,8 +38,12 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .skyWrap{border-radius:20px;overflow:hidden;border:1px solid var(--line)}
 #skyFig{height:clamp(240px,42vw,380px)}
 .scrub{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
-#chartFig{height:150px;touch-action:none;cursor:ew-resize}
-input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--moon);min-height:36px}
+#chartFig{height:150px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;padding:0;border:0;background:none;min-height:44px;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2a3a5a}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2a3a5a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--moon);box-shadow:0 0 0 4px rgba(241,237,224,.18),0 2px 6px rgba(0,0,0,.5);cursor:grab}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:var(--moon);cursor:grab}
 .ctrls{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;margin-top:8px}.ctrls input[type=date]{width:100%;padding:0 8px}#playBtn,#fullBtn{grid-column:span 2}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
@@ -112,7 +116,7 @@ input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var
 
 <section class="band" style="padding-top:0">
   <div class="scrub">
-    <div class="legend"><span><i style="background:var(--moon)"></i>Moon height</span><span><i style="background:var(--sun)"></i>Sun height</span><span>Drag to scrub</span></div>
+    <div class="legend"><span><i style="background:var(--moon)"></i>Moon height</span><span><i style="background:var(--sun)"></i>Sun height</span><span>Drag the dot to scrub</span></div>
     <div class="fig" id="chartFig"><svg id="chart" aria-hidden="true"></svg></div>
     <input type="range" id="slider" min="0" max="1439" step="1" aria-label="Time of day">
     <div class="ctrls">
