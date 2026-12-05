@@ -1,4 +1,4 @@
-const CACHE = 'moonward-v9';
+const CACHE = 'moonward-v10';
 const SHELL = ['./', 'index.html', 'app.js', 'astronomy.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

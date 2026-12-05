@@ -39,7 +39,7 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .scrub{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
 #chartFig{height:150px;touch-action:none;cursor:ew-resize}
 input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--moon);min-height:36px}
-.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ctrls input[type=date]{flex:1 1 150px}.ctrls .grow{flex:1 1 auto}
+.ctrls{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;margin-top:8px}.ctrls input[type=date]{width:100%;padding:0 8px}#playBtn,#fullBtn{grid-column:span 2}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
