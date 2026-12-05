@@ -250,7 +250,12 @@ function orbitSVG(p) {
   o += `<circle cx="${cx}" cy="${cy}" r="20" fill="#2a6fd6"/><path d="M${cx} ${cy - 20}A20 20 0 0 1 ${cx} ${cy + 20}Z" fill="#0a1a3a" opacity=".7"/><text x="${cx}" y="${cy + 38}" text-anchor="middle" font-size="12" fill="#c9d3e6">Earth (you)</text>`;
   o += `<line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#9cc8ff" stroke-opacity=".5" stroke-dasharray="2 3"/>`;
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="13" fill="#1c2333"/><path d="M0 -13A13 13 0 0 0 0 13Z" fill="#f1ede0"/><circle r="13" fill="none" stroke="#f1ede0" stroke-opacity=".4"/></g>`;
+  { const f = atan2(cy - my, cx - mx), q = Math.PI / 2, pt = k => `${(mx + 13 * cos(f + k)).toFixed(1)} ${(my + 13 * sin(f + k)).toFixed(1)}`;
+    o += `<path d="M${pt(-q)}A13 13 0 0 1 ${pt(q)}" fill="none" stroke="#4da3ff" stroke-width="4" stroke-linecap="round"/>`;
+    const far = { x: mx - 30 * cos(f), y: my - 30 * sin(f) };
+    o += `<text x="${far.x.toFixed(1)}" y="${(far.y + 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#c9d3e6" paint-order="stroke" stroke="#0e1726" stroke-width="4">far side</text>`; }
   o += `<text x="${W - 6}" y="16" text-anchor="end" font-size="11" fill="#93a0b8">view from above the North Pole</text>`;
+  o += `<g font-size="11" fill="#c9d3e6"><rect x="${W - 150}" y="${H - 34}" width="10" height="10" fill="#f1ede0"/><text x="${W - 135}" y="${H - 25}">lit by the Sun</text><rect x="${W - 150}" y="${H - 18}" width="10" height="4" y2="" fill="#4da3ff"/><text x="${W - 135}" y="${H - 10}">side facing Earth</text></g>`;
   return `<svg class="orbit" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram of the moon's position around Earth">${o}</svg>`;
 }
 const PHASES = [[0, 'New moon', 'between Earth and the Sun, lit side faces away. Up all day, lost in the glare.'], [.125, 'Waxing crescent', 'a thin sliver in the west right after sunset.'], [.25, 'First quarter', 'half lit, high in the south at sunset. “Quarter” means a quarter of the way around its orbit.'], [.375, 'Waxing gibbous', 'mostly lit, up in the afternoon and most of the evening.'], [.5, 'Full moon', 'Earth sits between the Sun and the moon. Rises at sunset, up all night, sets at sunrise.'], [.625, 'Waning gibbous', 'rises in mid-evening and lingers into the morning.'], [.75, 'Last quarter', 'the other half is lit. Rises around midnight and is easy to spot in the morning sky.'], [.875, 'Waning crescent', 'a thin sliver in the east just before dawn.']];
@@ -268,7 +273,7 @@ function openBasics() {
   <h3>Words that help</h3>
   <p><b>Waxing</b> means growing (new → full). <b>Waning</b> means shrinking (full → new). <b>Gibbous</b> means more than half lit. In the Northern Hemisphere a waxing moon is lit on the right, and a waning moon on the left. It’s flipped in the Southern Hemisphere.</p>
   <h3>Myth check</h3>
-  <p><b>“The dark side of the moon”</b> isn’t dark. It’s the far side, which we never see because the moon keeps the same face toward us. It gets just as much sunlight.</p>
+  <p><b>“The dark side of the moon”</b> isn’t dark. In the diagram, the <b>lit half</b> (white) always faces the Sun, and the <b>near side</b> (blue edge) always faces Earth, because the moon spins exactly once per trip around us. They’re two different halves. At <b>full moon</b> they line up, so we see it all lit. At <b>new moon</b> they’re opposite: our side is dark and the far side, the so-called “dark side,” is in full sunlight. Drag the slider to New moon to see it.</p>
   <p><b>The moon looks huge near the horizon</b> because of an illusion in your brain. Measure it with your thumb at arm’s length and it’s the same size as when it’s high up.</p>
   <p><b>Earth’s shadow doesn’t cause the phases.</b> That only happens during a lunar eclipse. The moon’s orbit is tilted about 5°, so most full moons pass just above or below the shadow.</p>`;
   openSheet('Moon basics', 'Why the moon changes shape', body);
