@@ -72,11 +72,11 @@ function skyCols(sa) {
 }
 const STARS = Array.from({ length: 70 }, (_, i) => [(i * 97.3 % 100) / 100, (i * 53.7 % 61) / 61, (i % 5) / 5]);
 
-// scrubber window: 5 PM → 5 PM next day, so the night sits in the middle
+// scrubber window: noon → noon next day, so midnight sits exactly in the middle
 const SPAN = DAY;
 let anchor = null, path = [];
 const winStart = () => anchor;
-const fivePM = t => { const d = new Date(t); d.setHours(17, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime() };
+const noonOf = t => { const d = new Date(t); d.setHours(12, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime() };
 function daySamples() {
   const t0 = winStart(); samples = [];
   for (let i = 0; i <= SPAN / 6e5; i++) { const t = t0 + i * 6e5; samples.push({ t, m: body(t, A.Body.Moon), s: body(t, A.Body.Sun) }) }
@@ -138,8 +138,9 @@ function drawChart() {
   const line = k => samples.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p[k].alt).toFixed(1)).join('');
   let o = `<rect width="${W}" height="${H / 2}" fill="#13203a" rx="10"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#7d8fb0" stroke-opacity=".6"/>
   <text x="4" y="14" font-size="11" fill="#93a0b8">above horizon</text><text x="4" y="${H / 2 + 14}" font-size="11" fill="#93a0b8">below horizon</text>`;
-  const short = W < 420, lab = { 1: short ? '6p' : '6 PM', 7: short ? '12a' : 'Midnight', 13: short ? '6a' : '6 AM', 19: short ? '12p' : 'Noon' };
-  [1, 7, 13, 19].forEach(h => { const x = X(anchor + h * 36e5), mid = h === 7; o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity="${mid ? .2 : .07}"${mid ? ' stroke-dasharray="3 3"' : ''}/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${lab[h]}</text>` });
+  const short = W < 480, lab = h => { const c = (12 + h) % 24, n = c % 12 || 12; return c === 0 ? (short ? '12a' : 'Midnight') : short ? n + (c < 12 ? 'a' : 'p') : n + (c < 12 ? ' AM' : ' PM') };
+  for (let h = 1; h < 24; h++) { if (h % 3) { const x = X(anchor + h * 36e5); o += `<line x1="${x}" x2="${x}" y1="${H - 22}" y2="${H - 16}" stroke="#93a0b8" stroke-opacity=".5"/>` } }
+  [3, 6, 9, 12, 15, 18, 21].forEach(h => { const x = X(anchor + h * 36e5), mid = h === 12, lb = lab(h); o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity="${mid ? .2 : .07}"${mid ? ' stroke-dasharray="3 3"' : ''}/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${lb}</text>` });
   o += `<path d="${line('s')}" fill="none" stroke="#ff7a59" stroke-width="2" stroke-opacity=".85"/><path d="${line('m')}" fill="none" stroke="#f1ede0" stroke-width="2.5"/>`;
   const cx = X(S.t); o += `<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#9cc8ff" stroke-width="2"/>`;
   svg.innerHTML = o;
@@ -149,7 +150,7 @@ function drawChart() {
 let lastDay = null, cur = null;
 function render() {
   const day = midnight(S.t);
-  if (anchor === null || S.t < winStart() || S.t > winStart() + SPAN) { anchor = fivePM(S.t); daySamples() }
+  if (anchor === null || S.t < winStart() || S.t > winStart() + SPAN) { anchor = noonOf(S.t); daySamples() }
   if (day !== lastDay) { cache.day = dayRiseSet(day); lastDay = day }
   const { m, s, il } = cur = moonNow(S.t);
   $('bigMoon').innerHTML = moonSVG(90, il, m.pa, 'b', false);
