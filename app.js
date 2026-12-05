@@ -245,10 +245,10 @@ const INFO = {
 function chips(list) { return list.map((t, i) => `<button class="chip${t.hot ? ' hot' : ''}${t.red ? ' red' : ''}" data-i="${i}">${esc(t.label)} <span aria-hidden="true">ⓘ</span></button>`).join('') }
 let evList = [];
 function renderEvents(pf, nf, nn) {
-  const near = (!pf || abs(nf - S.t) <= abs(S.t - pf)) ? nf : pf;
+  const near = nf || pf;
   const ft = fullTags(near), nt = nn ? newTags(nn) : [];
   evList = [ft, nt];
-  let html = `<div class="ev" data-g="0"><span>${near > S.t ? 'Next' : 'Last'} full moon · ${esc(dfmt(near))}</span>${chips(ft)}</div>`;
+  let html = `<div class="ev" data-g="0"><span>${abs(near - S.t) < 6e4 ? 'Full moon' : near > S.t ? 'Next full moon' : 'Last full moon'} · ${esc(dfmt(near))}</span>${chips(ft)}</div>`;
   if (nt.length) html += `<div class="ev" data-g="1"><span>Next new moon · ${esc(dfmt(nn))}</span>${chips(nt)}</div>`;
   if ($('events').dataset.k !== html) { $('events').innerHTML = html; $('events').dataset.k = html }
 }
