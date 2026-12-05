@@ -89,13 +89,14 @@ function skyPath() {
   if (pathWin && S.t >= pathWin[0] && S.t <= pathWin[1]) return path;
   const pts = []; for (let t = S.t - L; t <= S.t + L + 1; t += step) pts.push({ t, b: body(t, A.Body.Moon) });
   let lo = 0; for (let k = 1; k < pts.length / 2; k++) if (pts[k].b.alt < pts[lo].b.alt) lo = k;
-  path = pts.slice(lo, lo + 151).map(p => p.b); path.push(path[0]);
+  path = pts.slice(lo, lo + 151).map(p => ({ ...p.b, t: p.t })); path.push({ ...path[0], t: path[0].t + L });
   pathWin = [pts[lo].t, pts[lo].t + L]; return path;
 }
 
 function drawSky(m, s, il) {
   const svg = $('sky'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   const hy = H * 0.74, X = az => ((az % 360) + 360) % 360 / 360 * W, Y = a => a >= 0 ? hy - a / 90 * (hy - 18) : hy - a / 90 * (H - hy - 28);
+  skyG = { W, H, X, Y };
   const [top, bot, night] = skyCols(s.alt);
   let o = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
   <radialGradient id="glow"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient></defs>
@@ -126,7 +127,8 @@ function drawSky(m, s, il) {
       <circle cx="${hx - hr * .3}" cy="${hyy - hr * .3}" r="${hr * .35}" fill="#fff"/>
     </g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
-  o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})">${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
+  skyG.mx = mx; skyG.my = my; skyG.r = r;
+  o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" style="cursor:grab">${dragging ? `<circle r="${r + 8}" fill="#f1ede0" opacity=".15"/>` : ''}${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
   const lbl = `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
   if (m.alt >= 0) o += `<text x="${lx}" y="${my + 4}" text-anchor="${rt ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#fff" fill-opacity=".85" paint-order="stroke" stroke="#000" stroke-opacity=".35" stroke-width="3">${lbl}</text>`;
   svg.innerHTML = o;
@@ -181,6 +183,34 @@ function render() {
   if ($('finder').classList.contains('open')) updateFinder();
 }
 const setT = (t, keep) => { S.t = t; if (!keep) anchor = null; render() };
+
+// ---------- drag the moon along its path ----------
+let skyG = null, dragging = false, dragI = -1;
+const skyEl = $('sky');
+function skyPt(e) { const r = skyEl.getBoundingClientRect(), c = e.touches ? e.touches[0] : e; return { x: c.clientX - r.left, y: c.clientY - r.top } }
+const onMoon = p => skyG && Math.hypot(p.x - skyG.mx, p.y - skyG.my) < skyG.r + 18;
+function dragTo(p) {
+  const { W, X, Y } = skyG; let best = -1, bd = 1e9;
+  path.forEach((q, i) => {
+    if (dragI >= 0 && abs(i - dragI) > 25) return;              // stay near the last point so crossings don't make it jump
+    let dx = abs(X(q.az) - p.x); dx = min(dx, W - dx);
+    const d = dx * dx + (Y(q.alt) - p.y) ** 2; if (d < bd) { bd = d; best = i }
+  });
+  if (best < 0) return; dragI = best; setT(path[best].t, true);
+}
+function startDrag(e) {
+  const p = skyPt(e); if (!onMoon(p)) return;
+  e.preventDefault(); stop(); dragging = true; skyPath();
+  dragI = path.reduce((bi, q, i, a) => abs(q.t - S.t) < abs(a[bi].t - S.t) ? i : bi, 0); render();
+}
+const moveDrag = e => { if (!dragging) return; e.preventDefault(); dragTo(skyPt(e)) };
+const endDrag = () => { if (!dragging) return; dragging = false; dragI = -1; render() };
+skyEl.addEventListener('touchstart', startDrag, { passive: false });
+skyEl.addEventListener('touchmove', moveDrag, { passive: false });
+skyEl.addEventListener('touchend', endDrag);
+skyEl.addEventListener('mousedown', startDrag);
+addEventListener('mousemove', moveDrag);
+addEventListener('mouseup', endDrag);
 
 // ---------- time controls ----------
 $('slider').addEventListener('input', e => setT(winStart() + e.target.value * 6e4, true));
@@ -279,20 +309,25 @@ const fracOf = p => (1 - cos(2 * Math.PI * p)) / 2;
 function looksSVG(p, r) { return `<circle r="${r}" fill="#1c2333"/><g transform="rotate(${p < .5 ? 0 : 180})"><path d="${moonPath(r, fracOf(p))}" fill="#f1ede0"/></g><circle r="${r}" fill="none" stroke="#f1ede0" stroke-opacity=".3"/>` }
 const visHint = p => { const rise = (6 + p * 24) % 24, f = h => { const H = round(h) % 24; return H === 0 ? 'midnight' : H === 12 ? 'noon' : H < 12 ? H + ' AM' : (H - 12) + ' PM' }; return `rises around ${f(rise)}, sets around ${f(rise + 12)}` };
 function orbitSVG(p) {
-  const W = 400, H = 260, cx = 230, cy = 130, r = 92, a = (180 + 360 * p) * R, mx = cx + r * cos(a), my = cy - r * sin(a);
+  const W = 400, H = 300, cx = 230, cy = 150, r = 92, a = (180 + 360 * p) * R, mx = cx + r * cos(a), my = cy - r * sin(a);
   let o = `<defs><linearGradient id="ray" x1="0" x2="1"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></linearGradient></defs>`;
   o += `<circle cx="-40" cy="${cy}" r="80" fill="#ffb347"/><text x="10" y="${cy + 4}" font-size="13" font-weight="700" fill="#3a1d00">Sun</text>`;
   [-90, -45, 0, 45, 90].forEach(dy => { o += `<rect x="44" y="${cy + dy - 1}" width="80" height="2" fill="url(#ray)"/>` });
   o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#3a4a6b" stroke-dasharray="3 5"/>`;
   o += `<circle cx="${cx}" cy="${cy}" r="20" fill="#2a6fd6"/><path d="M${cx} ${cy - 20}A20 20 0 0 1 ${cx} ${cy + 20}Z" fill="#0a1a3a" opacity=".7"/><text x="${cx}" y="${cy + 38}" text-anchor="middle" font-size="12" fill="#c9d3e6">Earth (you)</text>`;
   o += `<line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#9cc8ff" stroke-opacity=".5" stroke-dasharray="2 3"/>`;
-  o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="13" fill="#1c2333"/><path d="M0 -13A13 13 0 0 0 0 13Z" fill="#f1ede0"/><circle r="13" fill="none" stroke="#f1ede0" stroke-opacity=".4"/></g>`;
-  { const f = atan2(cy - my, cx - mx), q = Math.PI / 2, pt = k => `${(mx + 13 * cos(f + k)).toFixed(1)} ${(my + 13 * sin(f + k)).toFixed(1)}`;
-    o += `<path d="M${pt(-q)}A13 13 0 0 1 ${pt(q)}" fill="none" stroke="#4da3ff" stroke-width="4" stroke-linecap="round"/>`;
-    const far = { x: mx - 30 * cos(f), y: my - 30 * sin(f) };
+  { const mr = 18, f = atan2(cy - my, cx - mx), q = Math.PI / 2, deg = f / R;
+    // the moon's own features, rotated so its "face" (gray maria) always points at Earth; orange crater = far side
+    o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="${mr}" fill="#f1ede0"/>
+      <g transform="rotate(${deg.toFixed(1)})"><ellipse cx="6" cy="-5" rx="5" ry="4" fill="#9a9484"/><ellipse cx="9" cy="5" rx="4" ry="3" fill="#9a9484"/><ellipse cx="3" cy="8" rx="3" ry="2.4" fill="#a8a292"/><circle cx="13" cy="-1" r="1.8" fill="#8a8476"/>
+      <circle cx="-9" cy="3" r="4" fill="none" stroke="#e07b39" stroke-width="2"/><circle cx="-6" cy="-8" r="1.6" fill="#e07b39"/></g>
+      <path d="M0 ${-mr}A${mr} ${mr} 0 0 1 0 ${mr}Z" fill="#050a14" opacity=".74"/><circle r="${mr}" fill="none" stroke="#f1ede0" stroke-opacity=".4"/></g>`;
+    const pt = k => `${(mx + mr * cos(f + k)).toFixed(1)} ${(my + mr * sin(f + k)).toFixed(1)}`;
+    o += `<path d="M${pt(-q)}A${mr} ${mr} 0 0 1 ${pt(q)}" fill="none" stroke="#4da3ff" stroke-width="4" stroke-linecap="round"/>`;
+    const far = { x: mx - 36 * cos(f), y: my - 36 * sin(f) };
     o += `<text x="${far.x.toFixed(1)}" y="${(far.y + 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#c9d3e6" paint-order="stroke" stroke="#0e1726" stroke-width="4">far side</text>`; }
-  o += `<text x="${W - 6}" y="16" text-anchor="end" font-size="11" fill="#93a0b8">view from above the North Pole</text>`;
-  o += `<g font-size="11" fill="#c9d3e6"><rect x="${W - 150}" y="${H - 34}" width="10" height="10" fill="#f1ede0"/><text x="${W - 135}" y="${H - 25}">lit by the Sun</text><rect x="${W - 150}" y="${H - 18}" width="10" height="4" y2="" fill="#4da3ff"/><text x="${W - 135}" y="${H - 10}">side facing Earth</text></g>`;
+  o += `<text x="6" y="${H - 8}" font-size="11" fill="#93a0b8">view from above the North Pole</text>`;
+  o += `<g font-size="11" fill="#c9d3e6"><rect x="${W - 128}" y="8" width="10" height="10" fill="#f1ede0"/><text x="${W - 113}" y="17">lit by the Sun</text><rect x="${W - 128}" y="27" width="10" height="4" fill="#4da3ff"/><text x="${W - 113}" y="33">side facing Earth</text></g>`;
   return `<svg class="orbit" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram of the moon's position around Earth">${o}</svg>`;
 }
 const PHASES = [[0, 'New moon', 'between Earth and the Sun, lit side faces away. Up all day, lost in the glare.'], [.125, 'Waxing crescent', 'a thin sliver in the west right after sunset.'], [.25, 'First quarter', 'half lit, high in the south at sunset. “Quarter” means a quarter of the way around its orbit.'], [.375, 'Waxing gibbous', 'mostly lit, up in the afternoon and most of the evening.'], [.5, 'Full moon', 'Earth sits between the Sun and the moon. Rises at sunset, up all night, sets at sunrise.'], [.625, 'Waning gibbous', 'rises in mid-evening and lingers into the morning.'], [.75, 'Last quarter', 'the other half is lit. Rises around midnight and is easy to spot in the morning sky.'], [.875, 'Waning crescent', 'a thin sliver in the east just before dawn.']];
@@ -304,7 +339,7 @@ function openBasics() {
     <svg viewBox="-36 -36 72 72" id="bLook" aria-label="How it looks from Earth">${looksSVG(p0, 32)}</svg>
     <div class="lab" style="text-align:left" id="bLab"></div></div>
   <input type="range" id="bSlide" min="0" max="1000" value="${round(p0 * 1000)}" aria-label="Move the moon through its cycle">
-  <p class="note" style="margin-top:0">Drag to move the moon around Earth. It starts at tonight’s moon.</p>
+  <p class="note" style="margin-top:0">Drag to move the moon around Earth. It starts at tonight’s moon. The <b>gray spots</b> are the moon’s “face,” which always points at us. The <b>orange crater</b> is on the far side. Watch which of them the Sun lights up.</p>
   <h3>The 8 phases</h3>
   ${PHASES.map(([p, n, d]) => `<div class="ph"><svg viewBox="-22 -22 44 44">${looksSVG(p, 19)}</svg><div><b>${n}</b><span>${d}</span></div></div>`).join('')}
   <h3>Words that help</h3>
