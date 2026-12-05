@@ -72,10 +72,20 @@ function skyCols(sa) {
 }
 const STARS = Array.from({ length: 70 }, (_, i) => [(i * 97.3 % 100) / 100, (i * 53.7 % 61) / 61, (i % 5) / 5]);
 
+// scrubber window: 9 PM the night before → 3 AM the morning after (30 h) around the anchor day
+const PRE = 3 * 36e5, SPAN = 30 * 36e5;
+let anchor = null, path = [], pathC = null;
+const winStart = () => anchor - PRE;
 function daySamples() {
-  const m0 = midnight(S.t); samples = [];
-  for (let i = 0; i <= 144; i++) { const t = m0 + i * 6e5; samples.push({ t, m: body(t, A.Body.Moon), s: body(t, A.Body.Sun) }) }
-  cache.day = dayRiseSet(m0);
+  const t0 = winStart(); samples = [];
+  for (let i = 0; i <= SPAN / 6e5; i++) { const t = t0 + i * 6e5; samples.push({ t, m: body(t, A.Body.Moon), s: body(t, A.Body.Sun) }) }
+}
+// sky path: one lunar day (~24h50m) centred on the current time, so the loop closes on itself
+function skyPath() {
+  if (pathC !== null && abs(S.t - pathC) < 20 * 6e4) return path;
+  const L = 24.84 * 36e5, n = 150; pathC = S.t; path = [];
+  for (let i = 0; i <= n; i++) path.push(body(S.t - L / 2 + i * L / n, A.Body.Moon));
+  return path;
 }
 
 function drawSky(m, s, il) {
@@ -87,7 +97,15 @@ function drawSky(m, s, il) {
   <rect width="${W}" height="${hy}" fill="url(#sk)"/>`;
   if (night > 0) o += STARS.filter(([x, y]) => !(abs(x * W - W / 2) < 34 && y * hy * .9 > hy - 70)).map(([x, y, b]) => `<circle cx="${(x * W).toFixed(1)}" cy="${(y * hy * .9).toFixed(1)}" r="${(0.6 + b).toFixed(1)}" fill="#fff" opacity="${(night * (.35 + b * .5)).toFixed(2)}"/>`).join('');
   [15, 30, 60].forEach(a => { o += `<line x1="0" x2="${W}" y1="${Y(a)}" y2="${Y(a)}" stroke="#fff" stroke-opacity=".08" stroke-dasharray="2 6"/><text x="6" y="${Y(a) - 4}" font-size="11" fill="#fff" fill-opacity=".45">${a}°</text>` });
-  let seg = '', prev = null; samples.forEach(p => { const x = X(p.m.az), y = Y(p.m.alt); seg += (prev === null || abs(x - prev) > W / 2 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1); prev = x });
+  let seg = '', pv = null;
+  skyPath().forEach(p => {
+    const x = X(p.az), y = Y(p.alt);
+    if (pv && abs(x - pv.x) > W / 2) {           // crossing north: run the line off one edge and back in the other
+      const right = pv.x > x, d = right ? (W - pv.x) + x : pv.x + (W - x), k = d ? (right ? W - pv.x : pv.x) / d : 0, ye = pv.y + (y - pv.y) * k;
+      seg += `L${right ? W : 0} ${ye.toFixed(1)}M${right ? 0 : W} ${ye.toFixed(1)}`;
+    }
+    seg += (pv ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pv = { x, y };
+  });
   if (s.alt > -1) { const sx = X(s.az), sy = Y(max(s.alt, -1)); o += `<circle cx="${sx}" cy="${sy}" r="${W < 520 ? 34 : 48}" fill="url(#glow)"/><circle cx="${sx}" cy="${sy}" r="${W < 520 ? 9 : 12}" fill="#ffd9a0"/>` }
   o += `<rect y="${hy}" width="${W}" height="${H - hy}" fill="#0a1420"/><line x1="0" x2="${W}" y1="${hy}" y2="${hy}" stroke="#7d8fb0" stroke-opacity=".6"/>`;
   o += `<path d="${seg}" fill="none" stroke="#f1ede0" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 5"/>`;
@@ -111,11 +129,12 @@ function drawSky(m, s, il) {
 
 function drawChart() {
   const svg = $('chart'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-  const m0 = midnight(S.t), X = t => (t - m0) / DAY * W, Y = a => H / 2 - a / 90 * (H / 2 - 12);
+  const t0 = winStart(), X = t => (t - t0) / SPAN * W, Y = a => H / 2 - a / 90 * (H / 2 - 12);
   const line = k => samples.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p[k].alt).toFixed(1)).join('');
   let o = `<rect width="${W}" height="${H / 2}" fill="#13203a" rx="10"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#7d8fb0" stroke-opacity=".6"/>
-  <text x="4" y="14" font-size="11" fill="#93a0b8">above horizon</text><text x="4" y="${H - 4}" font-size="11" fill="#93a0b8">below</text>`;
-  [6, 12, 18].forEach(h => { const x = X(m0 + h * 36e5); o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity=".07"/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${W < 420 ? { 6: '6a', 12: '12p', 18: '6p' }[h] : { 6: '6 AM', 12: 'Noon', 18: '6 PM' }[h]}</text>` });
+  <text x="4" y="14" font-size="11" fill="#93a0b8">above horizon</text><text x="4" y="${H / 2 + 14}" font-size="11" fill="#93a0b8">below horizon</text>`;
+  const short = W < 420, lab = { 0: short ? '12a' : 'Midnight', 6: short ? '6a' : '6 AM', 12: short ? '12p' : 'Noon', 18: short ? '6p' : '6 PM', 24: short ? '12a' : 'Midnight' };
+  [0, 6, 12, 18, 24].forEach(h => { const x = X(anchor + h * 36e5), mid = h % 24 === 0; o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity="${mid ? .2 : .07}"${mid ? ' stroke-dasharray="3 3"' : ''}/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${lab[h]}</text>` });
   o += `<path d="${line('s')}" fill="none" stroke="#ff7a59" stroke-width="2" stroke-opacity=".85"/><path d="${line('m')}" fill="none" stroke="#f1ede0" stroke-width="2.5"/>`;
   const cx = X(S.t); o += `<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#9cc8ff" stroke-width="2"/>`;
   svg.innerHTML = o;
@@ -124,7 +143,9 @@ function drawChart() {
 // ---------- render ----------
 let lastDay = null, cur = null;
 function render() {
-  const day = midnight(S.t); if (day !== lastDay) { daySamples(); lastDay = day }
+  const day = midnight(S.t);
+  if (anchor === null || S.t < winStart() || S.t > winStart() + SPAN) { anchor = day; daySamples() }
+  if (day !== lastDay) { cache.day = dayRiseSet(day); lastDay = day }
   const { m, s, il } = cur = moonNow(S.t);
   $('bigMoon').innerHTML = moonSVG(90, il, m.pa, 'b', false);
   const isNow = abs(S.t - Date.now()) < 9e4;
@@ -148,15 +169,15 @@ function render() {
   $('facts').innerHTML = F.map(([a, b, c, t]) => `<div class="fact${t ? ' jump' : ''}"${t ? ` role="button" tabindex="0" data-t="${+t}" aria-label="Jump to ${esc(a.toLowerCase())}"` : ''}><span>${esc(a)}${t ? ' <em>↗</em>' : ''}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
   renderEvents(pf, nf, nn);
   drawSky(m, s, il); drawChart();
-  $('slider').value = round((S.t - day) / 6e4);
+  $('slider').value = round((S.t - winStart()) / 6e4);
   const d = new Date(S.t); $('dateIn').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   $('placeName').textContent = S.name;
   if ($('finder').classList.contains('open')) updateFinder();
 }
-const setT = t => { S.t = t; render() };
+const setT = (t, keep) => { S.t = t; if (!keep) anchor = null; render() };
 
 // ---------- time controls ----------
-$('slider').addEventListener('input', e => setT(midnight(S.t) + e.target.value * 6e4));
+$('slider').addEventListener('input', e => setT(winStart() + e.target.value * 6e4, true));
 const chartFig = $('chartFig');
 const sl = $('slider'), THUMB = 30;
 const offThumb = x => { const r = sl.getBoundingClientRect(), tx = r.left + THUMB / 2 + (sl.value / sl.max) * (r.width - THUMB); return abs(x - tx) > THUMB };
@@ -168,7 +189,7 @@ $('nowBtn').onclick = () => { stop(); setT(Date.now()) };
 $('dateIn').addEventListener('change', e => { const [y, mo, da] = e.target.value.split('-').map(Number); if (!y) return; const d = new Date(S.t); d.setFullYear(y, mo - 1, da); setT(d.getTime()) });
 $('fullBtn').onclick = () => { track('next-full'); stop(); const t = nextFull(S.t + 6e4); if (t) setT(t) };
 let raf = null; const stop = () => { playing = false; $('playBtn').textContent = '▶ Play'; if (raf) cancelAnimationFrame(raf) };
-$('playBtn').onclick = () => { if (!playing) track('play'); if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4); raf = requestAnimationFrame(step) }; step() };
+$('playBtn').onclick = () => { if (!playing) track('play'); if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4, true); raf = requestAnimationFrame(step) }; step() };
 
 const jump = e => { if (e.target.closest('.fact') === $('facts').firstElementChild) return openBasics(); const el = e.target.closest('[data-t]'); if (!el) return; stop(); setT(+el.dataset.t); scrollTo({ top: 0, behavior: 'smooth' }) };
 $('facts').addEventListener('click', jump);
@@ -297,7 +318,7 @@ $('learnBtn').onclick = () => { track('learn'); openBasics() };
 // ---------- location ----------
 $('preset').innerHTML = '<option value="">Or choose a city…</option>' + PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
 $('placeBtn').onclick = () => $('loc').classList.toggle('open');
-function setLoc(name, lat, lng) { Object.assign(S, { name, lat, lng }); observer = null; cache = {}; lastDay = null; store.set('moonward.loc', { name, lat, lng }); render() }
+function setLoc(name, lat, lng) { Object.assign(S, { name, lat, lng }); observer = null; cache = {}; lastDay = null; anchor = null; pathC = null; store.set('moonward.loc', { name, lat, lng }); render() }
 function locate(fromButton) {
   if (!navigator.geolocation) { $('locNote').textContent = 'Location isn’t available in this browser — pick a city instead.'; return }
   if (fromButton) $('gpsBtn').textContent = 'Locating…';
@@ -377,7 +398,7 @@ if (isIOS) showBanner('To install: tap Safari’s Share button ⬆︎ (in Safari
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 new ResizeObserver(() => cur && render()).observe($('skyFig'));
-setInterval(() => { if (!playing && abs(S.t - Date.now()) < 12e4) setT(Date.now()) }, 6e4);
+setInterval(() => { if (!playing && abs(S.t - Date.now()) < 12e4) setT(Date.now(), true) }, 6e4);
 
 // ---------- start ----------
 const saved = store.get('moonward.loc');
