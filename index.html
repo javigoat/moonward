@@ -49,7 +49,7 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2a3a5a}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--moon);box-shadow:0 0 0 4px rgba(241,237,224,.18),0 2px 6px rgba(0,0,0,.5);cursor:grab}
 input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:var(--moon);cursor:grab}
-.ctrls{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;margin-top:8px}.ctrls input[type=date]{width:100%;padding:0 8px}#playBtn,#fullBtn{grid-column:span 2}
+.ctrls{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;margin-top:8px}.ctrls input[type=date]{width:100%;padding:0 6px;font-size:15px}.ctrls input[type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0}.ctrls button{padding:0 12px}#playBtn{min-width:84px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -127,12 +127,10 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
     <div class="fig" id="chartFig"><svg id="chart" aria-hidden="true"></svg></div>
     <input type="range" id="slider" min="0" max="1440" step="1" aria-label="Time, from noon to noon the next day">
     <div class="ctrls">
-      <button id="nowBtn">Now</button>
+      <button id="playBtn">▶ Play</button>
       <button id="prevDay" aria-label="Previous day">◀</button>
       <input type="date" id="dateIn" aria-label="Date">
       <button id="nextDay" aria-label="Next day">▶</button>
-      <button id="playBtn">▶ Play</button>
-      <button id="fullBtn" class="grow">Next full moon</button>
     </div>
   </div>
 </section>

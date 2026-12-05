@@ -237,9 +237,7 @@ sl.addEventListener('touchstart', e => { if (offThumb(e.touches[0].clientX)) e.p
 sl.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && offThumb(e.clientX)) e.preventDefault() });
 sl.addEventListener('mousedown', e => { if (offThumb(e.clientX)) e.preventDefault() });
 $('prevDay').onclick = () => setT(S.t - DAY); $('nextDay').onclick = () => setT(S.t + DAY);
-$('nowBtn').onclick = () => { stop(); setT(Date.now()) };
 $('dateIn').addEventListener('change', e => { const [y, mo, da] = e.target.value.split('-').map(Number); if (!y) return; const d = new Date(S.t); d.setFullYear(y, mo - 1, da); setT(d.getTime()) });
-$('fullBtn').onclick = () => { track('next-full'); stop(); const t = nextFull(S.t + 6e4); if (t) setT(t) };
 let raf = null; const stop = () => { playing = false; $('playBtn').textContent = '▶ Play'; if (raf) cancelAnimationFrame(raf) };
 $('playBtn').onclick = () => { if (!playing) track('play'); if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4, true); raf = requestAnimationFrame(step) }; step() };
 
@@ -301,12 +299,12 @@ function renderEvents(pf, nf, nn) {
   const ft = fullTags(near), nt = nn ? newTags(nn) : [];
   evList = [ft, nt];
   const at = abs(near - S.t) < 6e4;
-  let html = `<div class="ev" data-g="0"><span>${at ? 'Full moon' : near > S.t ? 'Next full moon' : 'Last full moon'} · ${esc(dOrd(near))}${at ? '' : ` <button class="jumpBtn" data-jump="${+near}">Jump to it →</button>`}</span>${chips(ft)}</div>`;
+  let html = `<div class="ev" data-g="0"><span>${at ? 'Full moon' : near > S.t ? 'Next full moon' : 'Last full moon'} · ${esc(dOrd(near))}${at ? '' : ` <button class="jumpBtn" data-jump="${+near}">Jump to it →</button>`}${abs(S.t - Date.now()) > 9e4 ? ' <button class="jumpBtn nowBtn">Now</button>' : ''}</span>${chips(ft)}</div>`;
   if (nt.length) html += `<div class="ev" data-g="1"><span>Next new moon · ${esc(dOrd(nn))} <button class="jumpBtn" data-jump="${+nn}">Jump to it →</button></span>${chips(nt)}</div>`;
   if ($('events').dataset.k !== html) { $('events').innerHTML = html; $('events').dataset.k = html }
 }
 $('events').addEventListener('click', e => {
-  const j = e.target.closest('.jumpBtn'); if (j) { track('jump-event'); stop(); setT(+j.dataset.jump); return }
+  const j = e.target.closest('.jumpBtn'); if (j) { stop(); if (j.classList.contains('nowBtn')) setT(Date.now()); else { track('jump-event'); setT(+j.dataset.jump) } return }
   const b = e.target.closest('.chip'); if (!b) return; track('badge');
   const t = evList[+b.closest('.ev').dataset.g][+b.dataset.i], [title, sub, body] = INFO[t.k](t);
   $('shTitle').textContent = title; $('shSub').textContent = sub; $('shBody').innerHTML = body;
