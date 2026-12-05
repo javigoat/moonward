@@ -10,6 +10,9 @@ const PRESETS = [['New York, NY', 40.713, -74.006], ['Los Angeles, CA', 34.052, 
 const S = { name: 'New York, NY', lat: 40.713, lng: -74.006, t: Date.now() };
 let playing = false, samples = [], cache = {}, observer = null;
 
+// anonymous, cookie-free usage counts (GoatCounter); silently does nothing if blocked
+const track = name => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: name, title: name, event: true }) } catch (e) {} };
+
 // ---------- astronomy ----------
 function obs() { return observer || (observer = new A.Observer(S.lat, S.lng, 0)) }
 function body(t, b) {
@@ -163,9 +166,9 @@ sl.addEventListener('mousedown', e => { if (offThumb(e.clientX)) e.preventDefaul
 $('prevDay').onclick = () => setT(S.t - DAY); $('nextDay').onclick = () => setT(S.t + DAY);
 $('nowBtn').onclick = () => { stop(); setT(Date.now()) };
 $('dateIn').addEventListener('change', e => { const [y, mo, da] = e.target.value.split('-').map(Number); if (!y) return; const d = new Date(S.t); d.setFullYear(y, mo - 1, da); setT(d.getTime()) });
-$('fullBtn').onclick = () => { stop(); const t = nextFull(S.t + 6e4); if (t) setT(t) };
+$('fullBtn').onclick = () => { track('next-full'); stop(); const t = nextFull(S.t + 6e4); if (t) setT(t) };
 let raf = null; const stop = () => { playing = false; $('playBtn').textContent = '▶ Play'; if (raf) cancelAnimationFrame(raf) };
-$('playBtn').onclick = () => { if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4); raf = requestAnimationFrame(step) }; step() };
+$('playBtn').onclick = () => { if (!playing) track('play'); if (playing) return stop(); playing = true; $('playBtn').textContent = '❚❚ Pause'; const step = () => { if (!playing) return; setT(S.t + 4 * 6e4); raf = requestAnimationFrame(step) }; step() };
 
 const jump = e => { if (e.target.closest('.fact') === $('facts').firstElementChild) return openBasics(); const el = e.target.closest('[data-t]'); if (!el) return; stop(); setT(+el.dataset.t); scrollTo({ top: 0, behavior: 'smooth' }) };
 $('facts').addEventListener('click', jump);
@@ -229,7 +232,7 @@ function renderEvents(pf, nf, nn) {
   if ($('events').dataset.k !== html) { $('events').innerHTML = html; $('events').dataset.k = html }
 }
 $('events').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
+  const b = e.target.closest('.chip'); if (!b) return; track('badge');
   const t = evList[+b.closest('.ev').dataset.g][+b.dataset.i], [title, sub, body] = INFO[t.k](t);
   $('shTitle').textContent = title; $('shSub').textContent = sub; $('shBody').innerHTML = body;
   $('sheet').classList.add('open'); $('sheet').firstElementChild.scrollTop = 0; $('shClose').focus({ preventScroll: true });
@@ -289,7 +292,7 @@ function openBasics() {
     $('bLab').innerHTML = `${esc(phaseName(p))}<small>Day ${day.toFixed(1)} of 29.5 · ${round(fracOf(p) * 100)}% lit · ${visHint(p)}</small>`; };
   $('bSlide').addEventListener('input', upd); upd();
 }
-$('learnBtn').onclick = openBasics;
+$('learnBtn').onclick = () => { track('learn'); openBasics() };
 
 // ---------- location ----------
 $('preset').innerHTML = '<option value="">Or choose a city…</option>' + PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
@@ -339,7 +342,7 @@ function updateFinder() {
     $('fSub').textContent = `The moon is to the ${where}.`;
   }
 }
-$('findBtn').onclick = () => { stop(); setT(Date.now()); heading = null; $('finder').classList.add('open'); $('fStart').style.display = ''; updateFinder() };
+$('findBtn').onclick = () => { track('find-it'); stop(); setT(Date.now()); heading = null; $('finder').classList.add('open'); $('fStart').style.display = ''; updateFinder() };
 $('fClose').onclick = () => { $('finder').classList.remove('open') };
 $('fStart').onclick = async () => {
   try {
@@ -354,7 +357,7 @@ $('fStart').onclick = async () => {
 
 // ---------- share / install / misc ----------
 let toastT; function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200) }
-$('shareBtn').onclick = async () => {
+$('shareBtn').onclick = async () => { track('share');
   const { m, il } = cur, nf = nextFull(Date.now());
   const text = `${phaseName(il.phase)}, ${round(il.f * 100)}% lit — ${m.alt >= 0 ? `${round(m.alt)}° up in the ${compass(m.az)}` : 'below the horizon'} at ${tfmt(S.t)}.${nf ? ` Next full moon ${dfmt(nf)}.` : ''} 🌙 via Moonward`;
   const url = location.origin + location.pathname;
@@ -365,6 +368,8 @@ let deferred = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 function showBanner(text, btn) { if (standalone || store.get('moonward.noInstall')) return; $('installText').textContent = text; $('installBtn').style.display = btn ? '' : 'none'; $('installBanner').classList.add('show') }
+window.addEventListener('appinstalled', () => track('installed'));
+if (standalone) track('opened-installed');
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; showBanner('Add Moonward to your home screen.', true) });
 $('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('installBanner').classList.remove('show') };
 $('installX').onclick = () => { store.set('moonward.noInstall', true); $('installBanner').classList.remove('show') };
