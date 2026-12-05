@@ -190,24 +190,25 @@ const skyEl = $('sky');
 function skyPt(e) { const r = skyEl.getBoundingClientRect(), c = e.touches ? e.touches[0] : e; return { x: c.clientX - r.left, y: c.clientY - r.top } }
 const onMoon = p => skyG && Math.hypot(p.x - skyG.mx, p.y - skyG.my) < skyG.r + 18;
 function dragTo(p) {
-  const { W, X, Y } = skyG; let best = -1, bd = 1e9;
+  const { W, X, Y } = skyG; let best = -1, bd = 1e12;
   path.forEach((q, i) => {
-    if (dragI >= 0 && abs(i - dragI) > 25) return;              // stay near the last point so crossings don't make it jump
     let dx = abs(X(q.az) - p.x); dx = min(dx, W - dx);
-    const d = dx * dx + (Y(q.alt) - p.y) ** 2; if (d < bd) { bd = d; best = i }
+    // nearest point to the finger, nudged toward the last one so it doesn't jump where the path doubles back
+    const d = dx * dx + (Y(q.alt) - p.y) ** 2 + (dragI >= 0 ? 6 * (i - dragI) ** 2 : 0); if (d < bd) { bd = d; best = i }
   });
-  if (best < 0) return; dragI = best; setT(path[best].t, true);
+  if (best < 0 || best === dragI) return; dragI = best; S.t = path[best].t; queueRender();
 }
+let rq = 0; const queueRender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render() }) };
 function startDrag(e) {
   const p = skyPt(e); if (!onMoon(p)) return;
   e.preventDefault(); stop(); dragging = true; skyPath();
   dragI = path.reduce((bi, q, i, a) => abs(q.t - S.t) < abs(a[bi].t - S.t) ? i : bi, 0); render();
 }
-const moveDrag = e => { if (!dragging) return; e.preventDefault(); dragTo(skyPt(e)) };
+const moveDrag = e => { if (!dragging) return; if (e.cancelable) e.preventDefault(); dragTo(skyPt(e)) };
 const endDrag = () => { if (!dragging) return; dragging = false; dragI = -1; render() };
 skyEl.addEventListener('touchstart', startDrag, { passive: false });
 skyEl.addEventListener('touchmove', moveDrag, { passive: false });
-skyEl.addEventListener('touchend', endDrag);
+skyEl.addEventListener('touchend', endDrag); skyEl.addEventListener('touchcancel', endDrag);
 skyEl.addEventListener('mousedown', startDrag);
 addEventListener('mousemove', moveDrag);
 addEventListener('mouseup', endDrag);
