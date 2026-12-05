@@ -159,9 +159,9 @@ function render() {
   const isNow = abs(S.t - Date.now()) < 9e4;
   let st;
   if (m.alt >= 0) st = `${isNow ? 'Up now' : 'Up'}, ${round(m.alt)}° high in the ${compass(m.az)}` + (s.alt > 0 ? ' — in daylight' : '');
-  else { const nr = nextRise(S.t); st = 'Below the horizon' + (nr ? ` — rises ${nr - S.t < DAY && midnight(nr) === day ? '' : dfmt(nr) + ', '}${tfmt(nr)} in the ${compass(body(nr, A.Body.Moon).az)}` : '') }
+  else { const nr = nextRise(S.t); st = 'Below the horizon' + (nr ? (midnight(nr) === day ? ` · rises ${tfmt(nr)} in the ${compass(body(nr, A.Body.Moon).az)}` : ` · rises ${new Date(nr).toLocaleDateString([], { weekday: 'short' })} ${tfmt(nr)}, ${compass(body(nr, A.Body.Moon).az)}`) : '') }
   { const pc = round(il.f * 100); $('status').innerHTML = `${esc(phaseName(il.phase))}, ${pc}% ${pc >= 99 ? '<span class="lit">LIT</span>' : 'lit'}`; }
-  $('when').innerHTML = `${esc(st)}<span class="wt">${isNow ? 'Right now' : 'At'} <b>${esc(tfmt(S.t))}</b>, <b>${esc(dfmt(S.t))}</b></span>`;
+  $('when').innerHTML = `<span class="ws">${esc(st)}</span><span class="wt">${isNow ? 'Right now' : 'At'} <b>${esc(tfmt(S.t))}</b>, <b>${esc(dfmt(S.t))}</b></span>`;
   const nf = nextFull(S.t), nn = nextNew(S.t), pf = prevPhase('pfull', S.t, 180, nf), pn = prevPhase('pnew', S.t, 0, nn), { rise, set } = cache.day;
   const upThen = x => body(x, A.Body.Moon).alt >= 0 ? 'moon up then' : 'moon down then';
   const F = [['Phase', phaseName(il.phase), `${round(il.f * 100)}% illuminated · why?`],
