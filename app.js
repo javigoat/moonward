@@ -72,10 +72,11 @@ function skyCols(sa) {
 }
 const STARS = Array.from({ length: 70 }, (_, i) => [(i * 97.3 % 100) / 100, (i * 53.7 % 61) / 61, (i % 5) / 5]);
 
-// scrubber window: 9 PM the night before → 3 AM the morning after (30 h) around the anchor day
-const PRE = 3 * 36e5, SPAN = 30 * 36e5;
+// scrubber window: 5 PM → 5 PM next day, so the night sits in the middle
+const SPAN = DAY;
 let anchor = null, path = [], pathC = null;
-const winStart = () => anchor - PRE;
+const winStart = () => anchor;
+const fivePM = t => { const d = new Date(t); d.setHours(17, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime() };
 function daySamples() {
   const t0 = winStart(); samples = [];
   for (let i = 0; i <= SPAN / 6e5; i++) { const t = t0 + i * 6e5; samples.push({ t, m: body(t, A.Body.Moon), s: body(t, A.Body.Sun) }) }
@@ -90,7 +91,7 @@ function skyPath() {
 
 function drawSky(m, s, il) {
   const svg = $('sky'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-  const hy = H * 0.74, X = az => ((az % 360) + 360) % 360 / 360 * W, Y = a => a >= 0 ? hy - a / 90 * (hy - 18) : hy - a / 30 * (H - hy - 6);
+  const hy = H * 0.74, X = az => ((az % 360) + 360) % 360 / 360 * W, Y = a => a >= 0 ? hy - a / 90 * (hy - 18) : hy - a / 90 * (H - hy - 28);
   const [top, bot, night] = skyCols(s.alt);
   let o = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
   <radialGradient id="glow"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient></defs>
@@ -122,8 +123,8 @@ function drawSky(m, s, il) {
     </g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})">${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
-  const lbl = m.alt < 0 ? 'below horizon' : `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
-  o += `<text x="${lx}" y="${my + 4}" text-anchor="${rt ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#fff" fill-opacity=".85" paint-order="stroke" stroke="#000" stroke-opacity=".35" stroke-width="3">${lbl}</text>`;
+  const lbl = `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
+  if (m.alt >= 0) o += `<text x="${lx}" y="${my + 4}" text-anchor="${rt ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#fff" fill-opacity=".85" paint-order="stroke" stroke="#000" stroke-opacity=".35" stroke-width="3">${lbl}</text>`;
   svg.innerHTML = o;
 }
 
@@ -133,8 +134,8 @@ function drawChart() {
   const line = k => samples.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p[k].alt).toFixed(1)).join('');
   let o = `<rect width="${W}" height="${H / 2}" fill="#13203a" rx="10"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#7d8fb0" stroke-opacity=".6"/>
   <text x="4" y="14" font-size="11" fill="#93a0b8">above horizon</text><text x="4" y="${H / 2 + 14}" font-size="11" fill="#93a0b8">below horizon</text>`;
-  const short = W < 420, lab = { 0: short ? '12a' : 'Midnight', 6: short ? '6a' : '6 AM', 12: short ? '12p' : 'Noon', 18: short ? '6p' : '6 PM', 24: short ? '12a' : 'Midnight' };
-  [0, 6, 12, 18, 24].forEach(h => { const x = X(anchor + h * 36e5), mid = h % 24 === 0; o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity="${mid ? .2 : .07}"${mid ? ' stroke-dasharray="3 3"' : ''}/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${lab[h]}</text>` });
+  const short = W < 420, lab = { 1: short ? '6p' : '6 PM', 7: short ? '12a' : 'Midnight', 13: short ? '6a' : '6 AM', 19: short ? '12p' : 'Noon' };
+  [1, 7, 13, 19].forEach(h => { const x = X(anchor + h * 36e5), mid = h === 7; o += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#fff" stroke-opacity="${mid ? .2 : .07}"${mid ? ' stroke-dasharray="3 3"' : ''}/><text x="${x}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#93a0b8">${lab[h]}</text>` });
   o += `<path d="${line('s')}" fill="none" stroke="#ff7a59" stroke-width="2" stroke-opacity=".85"/><path d="${line('m')}" fill="none" stroke="#f1ede0" stroke-width="2.5"/>`;
   const cx = X(S.t); o += `<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#9cc8ff" stroke-width="2"/>`;
   svg.innerHTML = o;
@@ -144,7 +145,7 @@ function drawChart() {
 let lastDay = null, cur = null;
 function render() {
   const day = midnight(S.t);
-  if (anchor === null || S.t < winStart() || S.t > winStart() + SPAN) { anchor = day; daySamples() }
+  if (anchor === null || S.t < winStart() || S.t > winStart() + SPAN) { anchor = fivePM(S.t); daySamples() }
   if (day !== lastDay) { cache.day = dayRiseSet(day); lastDay = day }
   const { m, s, il } = cur = moonNow(S.t);
   $('bigMoon').innerHTML = moonSVG(90, il, m.pa, 'b', false);
