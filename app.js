@@ -127,7 +127,7 @@ function drawSky(m, s, il) {
       <circle cx="${hx - hr * .3}" cy="${hyy - hr * .3}" r="${hr * .35}" fill="#fff"/>
     </g>`; }
   const r = max(14, min(26, W * .035)), mx = min(max(X(m.az), r + 4), W - r - 4), my = min(Y(m.alt), H - r - 4);
-  skyG.mx = mx; skyG.my = my; skyG.r = r;
+  skyG.mx = mx; skyG.my = my; skyG.r = r; { const gb = $('grab'); gb.style.left = mx + 'px'; gb.style.top = my + 'px' }
   o += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" style="cursor:grab">${dragging ? `<circle r="${r + 8}" fill="#f1ede0" opacity=".15"/>` : ''}${moonSVG(r, il, m.pa, 's', m.alt < 0)}</g>`;
   const lbl = `${round(m.alt)}° up`, rt = mx > W - 110, lx = rt ? mx - r - 8 : mx + r + 8;
   if (m.alt >= 0) o += `<text x="${lx}" y="${my + 4}" text-anchor="${rt ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#fff" fill-opacity=".85" paint-order="stroke" stroke="#000" stroke-opacity=".35" stroke-width="3">${lbl}</text>`;
@@ -185,31 +185,45 @@ function render() {
 const setT = (t, keep) => { S.t = t; if (!keep) anchor = null; render() };
 
 // ---------- drag the moon along its path ----------
-let skyG = null, dragging = false, dragI = -1;
+let skyG = null, dragging = false;
 const skyEl = $('sky');
 function skyPt(e) { const r = skyEl.getBoundingClientRect(), c = e.touches ? e.touches[0] : e; return { x: c.clientX - r.left, y: c.clientY - r.top } }
 const onMoon = p => skyG && Math.hypot(p.x - skyG.mx, p.y - skyG.my) < skyG.r + 18;
-function dragTo(p) {
-  const { W, X, Y } = skyG; let best = -1, bd = 1e12;
-  path.forEach((q, i) => {
-    let dx = abs(X(q.az) - p.x); dx = min(dx, W - dx);
-    // nearest point to the finger, nudged toward the last one so it doesn't jump where the path doubles back
-    const d = dx * dx + (Y(q.alt) - p.y) ** 2 + (dragI >= 0 ? 6 * (i - dragI) ** 2 : 0); if (d < bd) { bd = d; best = i }
-  });
-  if (best < 0 || best === dragI) return; dragI = best; S.t = path[best].t; queueRender();
+// Projects the finger onto the path's line segments (not just its sample points), so the moon slides smoothly.
+// Where several stretches of path are about equally close, it keeps to the one nearest where it already was.
+let dragS = -1, grabOff = { x: 0, y: 0 };
+function dragTo(p0) {
+  const { W, X, Y } = skyG, p = { x: p0.x + grabOff.x, y: p0.y + grabOff.y }, cand = [];
+  let s = 0, dmin = 1e12;
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = { x: X(path[i].az), y: Y(path[i].alt) }, b = { x: X(path[i + 1].az), y: Y(path[i + 1].alt) };
+    const vx = b.x - a.x, vy = b.y - a.y, len = Math.hypot(vx, vy);
+    if (abs(vx) > W / 2) continue;                                  // segment that wraps past North: skip
+    const u = len ? max(0, min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (len * len))) : 0;
+    const d = Math.hypot(a.x + u * vx - p.x, a.y + u * vy - p.y);
+    cand.push({ i, d, s: s + u * len, t: path[i].t + u * (path[i + 1].t - path[i].t) }); dmin = min(dmin, d); s += len;
+  }
+  if (!cand.length) return;
+  // slide along the path: only look a short way (in on-screen distance) either side of where the moon already is
+  const pool = dragS < 0 ? cand : cand.filter(c => abs(c.s - dragS) < 70);
+  if (!pool.length) return;
+  const pick = pool.reduce((a, c) => c.d < a.d ? c : a);
+  dragS = pick.s; S.t = pick.t; queueRender();
 }
 let rq = 0; const queueRender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render() }) };
 function startDrag(e) {
   const p = skyPt(e); if (!onMoon(p)) return;
   e.preventDefault(); stop(); dragging = true; skyPath();
-  dragI = path.reduce((bi, q, i, a) => abs(q.t - S.t) < abs(a[bi].t - S.t) ? i : bi, 0); render();
+  grabOff = { x: skyG.mx - p.x, y: skyG.my - p.y }; dragS = -1; dragTo(p); render();
 }
 const moveDrag = e => { if (!dragging) return; if (e.cancelable) e.preventDefault(); dragTo(skyPt(e)) };
-const endDrag = () => { if (!dragging) return; dragging = false; dragI = -1; render() };
-skyEl.addEventListener('touchstart', startDrag, { passive: false });
-skyEl.addEventListener('touchmove', moveDrag, { passive: false });
-skyEl.addEventListener('touchend', endDrag); skyEl.addEventListener('touchcancel', endDrag);
-skyEl.addEventListener('mousedown', startDrag);
+const endDrag = () => { if (!dragging) return; dragging = false; dragS = -1; render() };
+// a fixed, invisible handle sits over the moon with touch-action:none, so the browser never starts scrolling mid-drag
+const grab = $('grab');
+grab.addEventListener('touchstart', startDrag, { passive: false });
+grab.addEventListener('touchmove', moveDrag, { passive: false });
+grab.addEventListener('touchend', endDrag); grab.addEventListener('touchcancel', endDrag);
+grab.addEventListener('mousedown', startDrag);
 addEventListener('mousemove', moveDrag);
 addEventListener('mouseup', endDrag);
 
