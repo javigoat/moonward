@@ -433,6 +433,20 @@ $('fStart').onclick = async () => {
   } catch (e) { toast('Compass isn’t available here') }
 };
 
+// ---------- hidden: tap the Moonward name 5 times to stop counting this device ----------
+// Uses GoatCounter's own opt-out flag (the same one #toggle-goatcounter sets), so visits and button taps are both skipped.
+{ let taps = 0, tt;
+  document.querySelector('.brand').addEventListener('click', () => {
+    taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 2500);
+    if (taps < 5) return; taps = 0;
+    try {
+      const off = localStorage.getItem('skipgc') === 't';
+      if (off) localStorage.removeItem('skipgc'); else localStorage.setItem('skipgc', 't');
+      toast(off ? 'This device is counted again' : 'Got it, this device won’t be counted');
+    } catch (e) { toast('Couldn’t change that on this browser') }
+  });
+}
+
 // ---------- share / install / misc ----------
 let toastT; function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200) }
 $('shareBtn').onclick = async () => { track('share');
