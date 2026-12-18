@@ -352,12 +352,12 @@ function openBasics() {
   const body = `<p>The moon makes no light of its own. The Sun always lights exactly half of it, the half facing the Sun. As the moon circles Earth every <b>29.5 days</b>, we see different amounts of that lit half. That’s all a phase is.</p>
   <div id="bx">${orbitSVG(p0)}</div>
   <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;margin:6px 0">
-    <svg viewBox="-36 -36 72 72" id="bLook" aria-label="How it looks from Earth">${looksSVG(p0, 32)}</svg>
+    <svg viewBox="-36 -36 72 72" width="72" height="72" style="display:block;width:72px;height:72px;overflow:hidden" id="bLook" aria-label="How it looks from Earth">${looksSVG(p0, 32)}</svg>
     <div class="lab" style="text-align:left" id="bLab"></div></div>
   <input type="range" id="bSlide" min="0" max="1000" value="${round(p0 * 1000)}" aria-label="Move the moon through its cycle">
   <p class="note" style="margin-top:0">Drag to move the moon around Earth. It starts at tonight’s moon. The <b>gray spots</b> are the moon’s “face,” which always points at us. The <b>orange crater</b> is on the far side. Watch which of them the Sun lights up.</p>
   <h3>The 8 phases</h3>
-  ${PHASES.map(([p, n, d]) => `<div class="ph"><svg viewBox="-22 -22 44 44">${looksSVG(p, 19)}</svg><div><b>${n}</b><span>${d}</span></div></div>`).join('')}
+  ${PHASES.map(([p, n, d]) => `<div class="ph"><svg viewBox="-22 -22 44 44" width="40" height="40" style="display:block;overflow:hidden">${looksSVG(p, 19)}</svg><div><b>${n}</b><span>${d}</span></div></div>`).join('')}
   <h3>Words that help</h3>
   <p><b>Waxing</b> means growing (new → full). <b>Waning</b> means shrinking (full → new). <b>Gibbous</b> means more than half lit. In the Northern Hemisphere a waxing moon is lit on the right, and a waning moon on the left. It’s flipped in the Southern Hemisphere.</p>
   <h3>Myth check</h3>
