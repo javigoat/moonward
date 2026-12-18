@@ -81,6 +81,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 .sheet.open{display:flex}
 .sheet>div{background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:24px}}
+.shX{position:sticky;top:0;float:right;width:40px;height:40px;min-height:40px;padding:0;margin:-8px -6px 0 10px;border-radius:50%;font-size:16px;line-height:1;z-index:3;background:#13203a}
 .sheet h2{margin:0 0 4px;font-size:26px;line-height:1.15}
 .sheet .sub{color:var(--mute);margin:0 0 14px;font-size:14px}
 .sheet p{margin:0 0 12px}
@@ -162,6 +163,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 </div>
 <div class="toast" id="toast"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div>
+  <button class="shX" id="shX" aria-label="Close">✕</button>
   <h2 id="shTitle"></h2><p class="sub" id="shSub"></p><div id="shBody"></div>
   <button class="primary" id="shClose" style="width:100%">Got it</button>
 </div></div>

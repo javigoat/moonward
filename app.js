@@ -311,7 +311,7 @@ $('events').addEventListener('click', e => {
   $('sheet').classList.add('open'); $('sheet').firstElementChild.scrollTop = 0; $('shClose').focus({ preventScroll: true });
 });
 const closeSheet = () => $('sheet').classList.remove('open');
-$('shClose').onclick = closeSheet;
+$('shClose').onclick = closeSheet; $('shX').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet() });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); $('finder').classList.remove('open') } });
 
