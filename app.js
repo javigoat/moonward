@@ -399,7 +399,9 @@ $('applyLoc').onclick = () => { const la = parseFloat($('latIn').value), lo = pa
 //    For a phone tilted straight up, both aim the same compass direction, so switching between them is seamless.
 //  - iPhone only gives a trustworthy compass number while the phone is fairly flat, so we learn the
 //    north offset then and let the gyroscope carry it while you raise the phone (no 90° flips mid-tilt).
-let heading = null, pitch = null, listening = false, iosOffset = null, calibrated = false;
+let heading = null, pitch = null, listening = false, iosOffset = null, calibrated = false, raw = null;
+// which way iPhone's alpha turns relative to the compass, learned from turns made while flat (+1 = counterclockwise, per spec)
+let aSign = 1, aVote = 0, prevFlat = null;
 const isAbs = 'ondeviceorientationabsolute' in window;
 function pointing(alphaAbs, b, g) {
   const a = alphaAbs * R, cA = cos(a), sA = sin(a), cB = cos(b * R), sB = sin(b * R), cG = cos(g * R), sG = sin(g * R);
@@ -412,14 +414,20 @@ function onOrient(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
   let alphaAbs;
   if (e.webkitCompassHeading != null) {                       // iPhone
-    const flatish = abs(e.beta) < 40 && abs(e.gamma) < 40;
-    const off = ((360 - e.webkitCompassHeading) - e.alpha + 720) % 360;
+    const flatish = abs(e.beta) < 40 && abs(e.gamma) < 40, w = e.webkitCompassHeading;
+    if (flatish && prevFlat) {
+      const dA = ((e.alpha - prevFlat.a + 540) % 360) - 180, dW = ((w - prevFlat.w + 540) % 360) - 180;
+      if (abs(dA) > 1 && abs(dW) > 1 && abs(dA) < 60) { aVote = max(-20, min(20, aVote + (dA * dW < 0 ? 1 : -1))); const ns = aVote >= 0 ? 1 : -1; if (ns !== aSign) { aSign = ns; iosOffset = null } }
+    }
+    prevFlat = flatish ? { a: e.alpha, w } : null;
+    const off = ((360 - w) - aSign * e.alpha + 720) % 360;
     if (flatish && e.webkitCompassAccuracy !== -1) {        // learn / refresh the offset while it's reliable (smoothed)
       if (iosOffset === null) iosOffset = off;
       else { const d = ((off - iosOffset + 540) % 360) - 180; iosOffset = (iosOffset + d * 0.15 + 360) % 360 }
       calibrated = true;
     } else if (iosOffset === null) iosOffset = off;            // best guess until it's been held flat once
-    alphaAbs = e.alpha + iosOffset;
+    alphaAbs = aSign * e.alpha + iosOffset;
+    raw = { w: round(w), a: round(e.alpha), b: round(e.beta), g: round(e.gamma) };
   } else if (e.absolute || isAbs) { alphaAbs = e.alpha; calibrated = true }   // Android: alpha is already true heading
   else return;
   const p = pointing(alphaAbs, e.beta, e.gamma);
@@ -438,7 +446,7 @@ function updateFinder() {
   }
   const diff = ((m.az - heading + 540) % 360) - 180;
   $('arrow').style.transform = `rotate(${diff}deg)`;
-  $('fDbg').textContent = `Phone facing ${round(heading)}° ${compass(heading)}${pitch !== null ? ` · aimed ${round(pitch)}° up` : ''}${calibrated ? '' : ' · not calibrated yet'}`;
+  $('fDbg').textContent = `Phone facing ${round(heading)}° ${compass(heading)}${pitch !== null ? ` · aimed ${round(pitch)}° up` : ''}${calibrated ? '' : ' · not calibrated yet'}${raw ? ` · raw ${raw.w}/${raw.a}/${raw.b}/${raw.g}${aSign < 0 ? ' r' : ''}` : ''}`;
   const cal = calibrated ? '' : ' Hold the phone flat for a second to calibrate.';
   if (abs(diff) < 12) {
     const dAlt = m.alt - pitch;
