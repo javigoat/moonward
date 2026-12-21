@@ -394,12 +394,38 @@ $('preset').addEventListener('change', e => { const p = PRESETS[e.target.value];
 $('applyLoc').onclick = () => { const la = parseFloat($('latIn').value), lo = parseFloat($('lngIn').value); if (abs(la) <= 90 && abs(lo) <= 180) setLoc(`${la.toFixed(2)}, ${lo.toFixed(2)}`, la, lo); else toast('Enter a valid latitude and longitude') };
 
 // ---------- finder (compass) ----------
-let heading = null, listening = false;
+// Works out where the phone is POINTING from its full 3D orientation, not just a raw compass number:
+//  - held flat-ish, the top edge is the pointer; tilted up toward the sky, the back (camera side) is.
+//    For a phone tilted straight up, both aim the same compass direction, so switching between them is seamless.
+//  - iPhone only gives a trustworthy compass number while the phone is fairly flat, so we learn the
+//    north offset then and let the gyroscope carry it while you raise the phone (no 90° flips mid-tilt).
+let heading = null, pitch = null, listening = false, iosOffset = null, calibrated = false;
+const isAbs = 'ondeviceorientationabsolute' in window;
+function pointing(alphaAbs, b, g) {
+  const a = alphaAbs * R, cA = cos(a), sA = sin(a), cB = cos(b * R), sB = sin(b * R), cG = cos(g * R), sG = sin(g * R);
+  const top = [-sA * cB, cA * cB, sB];                                                     // device top edge (E, N, Up)
+  const back = [-(cA * sG + sA * sB * cG), -(sA * sG - cA * sB * cG), -cB * cG];          // out of the camera side
+  const useBack = Math.hypot(top[0], top[1]) < 0.5, v = useBack ? back : top;   // top edge until it tips past ~60° up
+  return { az: (atan2(v[0], v[1]) / R + 360) % 360, alt: Math.asin(max(-1, min(1, v[2]))) / R, cam: useBack };
+}
 function onOrient(e) {
-  let h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-  if (h == null) return;
-  const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-  heading = (h + so + 360) % 360; updateFinder();
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  let alphaAbs;
+  if (e.webkitCompassHeading != null) {                       // iPhone
+    const flatish = abs(e.beta) < 40 && abs(e.gamma) < 40;
+    const off = ((360 - e.webkitCompassHeading) - e.alpha + 720) % 360;
+    if (flatish && e.webkitCompassAccuracy !== -1) {        // learn / refresh the offset while it's reliable (smoothed)
+      if (iosOffset === null) iosOffset = off;
+      else { const d = ((off - iosOffset + 540) % 360) - 180; iosOffset = (iosOffset + d * 0.15 + 360) % 360 }
+      calibrated = true;
+    } else if (iosOffset === null) iosOffset = off;            // best guess until it's been held flat once
+    alphaAbs = e.alpha + iosOffset;
+  } else if (e.absolute || isAbs) { alphaAbs = e.alpha; calibrated = true }   // Android: alpha is already true heading
+  else return;
+  const p = pointing(alphaAbs, e.beta, e.gamma);
+  heading = heading === null ? p.az : (heading + ((((p.az - heading + 540) % 360) - 180) * 0.3) + 360) % 360;  // smooth jitter
+  pitch = !p.cam ? null : pitch === null ? p.alt : pitch + (p.alt - pitch) * 0.3;   // aim height only when aiming the camera
+  updateFinder();
 }
 function updateFinder() {
   const { m, s } = cur;
@@ -412,22 +438,25 @@ function updateFinder() {
   }
   const diff = ((m.az - heading + 540) % 360) - 180;
   $('arrow').style.transform = `rotate(${diff}deg)`;
+  $('fDbg').textContent = `Phone facing ${round(heading)}° ${compass(heading)}${pitch !== null ? ` · aimed ${round(pitch)}° up` : ''}${calibrated ? '' : ' · not calibrated yet'}`;
+  const cal = calibrated ? '' : ' Hold the phone flat for a second to calibrate.';
   if (abs(diff) < 12) {
-    $('fTitle').textContent = up ? 'It’s in front of you' : 'It’s below the horizon that way';
-    $('fSub').textContent = up ? `Look ${heightWord(m.alt)} — ${round(m.alt)}° up.${s.alt > 0 ? ' In daylight it can look faint.' : ''}` : (nextRise(S.t) ? `It rises at ${tfmt(nextRise(S.t))}.` : '');
+    const dAlt = m.alt - pitch;
+    $('fTitle').textContent = !up ? 'It’s below the horizon that way' : pitch === null ? 'It’s in front of you' : abs(dAlt) < 10 ? 'You’re pointing right at it' : dAlt > 0 ? `Tilt up ${round(dAlt)}°` : `Tilt down ${round(-dAlt)}°`;
+    $('fSub').textContent = (up ? `It’s ${heightWord(m.alt)}, ${round(m.alt)}° up.${s.alt > 0 ? ' In daylight it can look faint.' : ''}` : (nextRise(S.t) ? `It rises at ${tfmt(nextRise(S.t))}.` : '')) + cal;
   } else {
     $('fTitle').textContent = `Turn ${diff > 0 ? 'right' : 'left'} ${round(abs(diff))}°`;
-    $('fSub').textContent = `The moon is to the ${where}.`;
+    $('fSub').textContent = `The moon is to the ${where}.` + cal;
   }
 }
-$('findBtn').onclick = () => { track('find-it'); stop(); setT(Date.now()); heading = null; $('finder').classList.add('open'); $('fStart').style.display = ''; updateFinder() };
+$('findBtn').onclick = () => { track('find-it'); stop(); setT(Date.now()); heading = null; pitch = null; $('fDbg').textContent = ''; $('finder').classList.add('open'); $('fStart').style.display = ''; updateFinder() };
 $('fClose').onclick = () => { $('finder').classList.remove('open') };
 $('fStart').onclick = async () => {
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       if (await DeviceOrientationEvent.requestPermission() !== 'granted') { toast('Compass permission was denied'); return }
     }
-    if (!listening) { window.addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onOrient); listening = true }
+    if (!listening) { window.addEventListener(isAbs ? 'deviceorientationabsolute' : 'deviceorientation', onOrient); listening = true }
     $('fStart').style.display = 'none';
     setTimeout(() => { if (heading == null) toast('No compass found on this device') }, 2500);
   } catch (e) { toast('Compass isn’t available here') }
