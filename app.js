@@ -407,7 +407,9 @@ function pointing(alphaAbs, b, g) {
   const a = alphaAbs * R, cA = cos(a), sA = sin(a), cB = cos(b * R), sB = sin(b * R), cG = cos(g * R), sG = sin(g * R);
   const top = [-sA * cB, cA * cB, sB];                                                     // device top edge (E, N, Up)
   const back = [-(cA * sG + sA * sB * cG), -(sA * sG - cA * sB * cG), -cB * cG];          // out of the camera side
-  const useBack = Math.hypot(top[0], top[1]) < 0.5, v = useBack ? back : top;   // top edge until it tips past ~60° up
+  // top edge while the phone is flat-ish; once it's raised past ~60° (including leaning back past upright to aim high)
+  // the camera side is the pointer. Using the top edge past upright pointed it backward, 180° off.
+  const useBack = cB < 0.5, v = useBack ? back : top;
   return { az: (atan2(v[0], v[1]) / R + 360) % 360, alt: Math.asin(max(-1, min(1, v[2]))) / R, cam: useBack };
 }
 function onOrient(e) {
@@ -446,7 +448,7 @@ function updateFinder() {
   }
   const diff = ((m.az - heading + 540) % 360) - 180;
   $('arrow').style.transform = `rotate(${diff}deg)`;
-  $('fDbg').textContent = `Phone facing ${round(heading)}° ${compass(heading)}${pitch !== null ? ` · aimed ${round(pitch)}° up` : ''}${calibrated ? '' : ' · not calibrated yet'}${raw ? ` · raw ${raw.w}/${raw.a}/${raw.b}/${raw.g}${aSign < 0 ? ' r' : ''}` : ''}`;
+  $('fDbg').textContent = `Phone facing ${round(heading)}° ${compass(heading)}${pitch !== null ? ` · aimed ${round(pitch)}° up` : ''}${calibrated ? '' : ' · not calibrated yet'}`;
   const cal = calibrated ? '' : ' Hold the phone flat for a second to calibrate.';
   if (abs(diff) < 12) {
     const dAlt = m.alt - pitch;
@@ -457,7 +459,7 @@ function updateFinder() {
     $('fSub').textContent = `The moon is to the ${where}.` + cal;
   }
 }
-$('findBtn').onclick = () => { track('find-it'); stop(); setT(Date.now()); heading = null; pitch = null; $('fDbg').textContent = ''; $('finder').classList.add('open'); $('fStart').style.display = ''; updateFinder() };
+$('findBtn').onclick = () => { track('find-it'); stop(); setT(Date.now()); heading = null; pitch = null; $('fDbg').textContent = ''; $('finder').classList.add('open'); $('fStart').style.display = listening ? 'none' : ''; updateFinder() };
 $('fClose').onclick = () => { $('finder').classList.remove('open') };
 $('fStart').onclick = async () => {
   try {
